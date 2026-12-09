@@ -207,14 +207,16 @@ def register():
                 cursor.execute("SELECT id FROM users WHERE email = %s", (email,))
                 existing = cursor.fetchone()
                 cursor.close()
-                conn.close()
+                # Keep conn open: the INSERT below reuses it
             except Exception as e:
                 logger.warning(f"Database query failed during registration: {e}")
                 if conn:
                     conn.close()
+                conn = None
                 # Continue with registration even if DB check fails (for demo mode)
-        
+
         if existing:
+            conn.close()
             return jsonify({"error": "Email already registered"}), 400
         
         # Create user (with fallback if DB unavailable)
@@ -269,7 +271,7 @@ def register():
         
     except Exception as e:
         logger.error(f"Registration error: {e}", exc_info=True)
-        if 'conn' in locals():
+        if 'conn' in locals() and conn and not conn.closed:
             conn.rollback()
             conn.close()
         return jsonify({"error": "Registration failed"}), 500
