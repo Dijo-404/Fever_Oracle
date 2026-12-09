@@ -47,61 +47,47 @@ export default function Hospitals() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="rise space-y-8">
       <div>
-        <h1 className="text-3xl font-bold">Hospitals</h1>
-        <p className="text-muted-foreground mt-1">Connected hospitals and their active cases</p>
+        <h1 className="text-2xl font-medium">Hospitals</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Connected hospitals and their active cases</p>
       </div>
 
-      {error && hospitals.length === 0 && (
-        <div className="mb-4">
-          <ErrorMessage message={error} />
-        </div>
-      )}
+      {error && hospitals.length === 0 && <ErrorMessage message={error} />}
 
       {/* Table */}
-      <div className="bg-card border border-border rounded-lg overflow-hidden">
+      <div className="overflow-hidden rounded-lg border bg-card">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="bg-muted">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  Hospital Name
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  City
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  Active Cases
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  High Risk Cases
-                </th>
+            <thead>
+              <tr className="border-b">
+                <th className="px-5 py-3 text-left text-xs font-normal text-faint">Hospital name</th>
+                <th className="px-5 py-3 text-left text-xs font-normal text-faint">City</th>
+                <th className="px-5 py-3 text-right text-xs font-normal text-faint">Active cases</th>
+                <th className="px-5 py-3 text-right text-xs font-normal text-faint">High risk cases</th>
               </tr>
             </thead>
-            <tbody className="bg-card divide-y divide-border">
+            <tbody className="divide-y divide-border">
               {hospitals.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-6 py-8 text-center text-muted-foreground">
+                  <td colSpan={4} className="px-5 py-8 text-center text-sm text-muted-foreground">
                     No hospitals found
                   </td>
                 </tr>
               ) : (
                 hospitals.map((hospital, index) => (
-                  <tr key={index} className="hover:bg-muted/50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                  <tr key={index} className="transition-colors hover:bg-secondary/40">
+                    <td className="whitespace-nowrap px-5 py-3 text-sm font-medium">
                       {hospital.hospital_name}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-muted-foreground">
+                    <td className="whitespace-nowrap px-5 py-3 text-sm text-muted-foreground">
                       {hospital.city}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
+                    <td className="whitespace-nowrap px-5 py-3 text-right font-mono text-sm tabular-nums">
                       {formatNumber(hospital.active_cases)}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-destructive/10 text-destructive">
-                        {formatNumber(hospital.high_risk_cases)}
-                      </span>
+                    <td className="whitespace-nowrap px-5 py-3 text-right font-mono text-sm tabular-nums text-heat-high">
+                      {formatNumber(hospital.high_risk_cases)}
                     </td>
                   </tr>
                 ))

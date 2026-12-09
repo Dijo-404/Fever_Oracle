@@ -1,9 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card.jsx'
 import { Button } from './ui/button.jsx'
 import { Input } from './ui/input.jsx'
 import { Badge } from './ui/badge.jsx'
-import { Loader2, Send, Bot, User } from 'lucide-react'
+import { Send } from 'lucide-react'
 import { Alert, AlertDescription } from './ui/alert.jsx'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
@@ -53,7 +52,7 @@ export const Chatbot = ({ onComplete }) => {
           setMessages([
             {
               id: '1',
-              text: data.message || data.next_question?.question || "Hello! I'm here to help assess your symptoms. Do you currently have a fever?",
+              text: data.message || data.next_question?.question || "I'm here to help assess your symptoms. Do you currently have a fever?",
               sender: 'bot',
               timestamp: new Date(),
               question: data.next_question || data.question,
@@ -75,7 +74,7 @@ export const Chatbot = ({ onComplete }) => {
       setMessages([
         {
           id: '1',
-          text: "Hello! I'm here to help assess your symptoms. Do you currently have a fever?",
+          text: "I'm here to help assess your symptoms. Do you currently have a fever?",
           sender: 'bot',
           timestamp: new Date(),
           question: {
@@ -92,7 +91,7 @@ export const Chatbot = ({ onComplete }) => {
       setMessages([
         {
           id: '1',
-          text: "Hello! I'm here to help assess your symptoms. Do you currently have a fever?",
+          text: "I'm here to help assess your symptoms. Do you currently have a fever?",
           sender: 'bot',
           timestamp: new Date(),
           question: {
@@ -290,7 +289,7 @@ export const Chatbot = ({ onComplete }) => {
           ...prev,
           {
             id: (Date.now() + 1).toString(),
-            text: `Based on your symptoms, your risk level is ${riskLevel.toUpperCase()}. ${analysis.recommendation}`,
+            text: `Based on your symptoms, your risk level is ${riskLevel}. ${analysis.recommendation}`,
             sender: 'bot',
             timestamp: new Date(),
             analysis: analysis,
@@ -382,21 +381,21 @@ export const Chatbot = ({ onComplete }) => {
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex h-full flex-col overflow-hidden rounded-lg border bg-background">
       {error && (
-        <Alert variant="destructive" className="mb-4">
+        <Alert variant="destructive" className="m-5 w-auto">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
       <div
         ref={scrollRef}
-        className="flex-1 overflow-y-auto p-4 space-y-4 min-h-[400px] max-h-[600px]"
+        role="log"
+        aria-live="polite"
+        className="max-h-[36rem] min-h-96 flex-1 space-y-4 overflow-y-auto p-5"
       >
         {messages.length === 0 && !loading && (
-          <div className="text-center text-muted-foreground py-8">
-            Starting chatbot session...
-          </div>
+          <p className="py-8 text-center text-base text-muted-foreground">Starting session</p>
         )}
 
         {messages.map((message) => (
@@ -405,118 +404,87 @@ export const Chatbot = ({ onComplete }) => {
             className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             <div
-              className={`flex items-start gap-2 max-w-[80%] ${
-                message.sender === 'user' ? 'flex-row-reverse' : 'flex-row'
+              className={`max-w-[85%] rounded-lg px-4 py-3 text-base text-foreground sm:max-w-[75%] ${
+                message.sender === 'user' ? 'bg-secondary' : 'border bg-card'
               }`}
             >
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                  message.sender === 'user'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted text-muted-foreground'
-                }`}
-              >
-                {message.sender === 'user' ? (
-                  <User className="h-4 w-4" />
-                ) : (
-                  <Bot className="h-4 w-4" />
-                )}
-              </div>
-              <div
-                className={`rounded-lg px-4 py-2 ${
-                  message.sender === 'user'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted text-muted-foreground'
-                }`}
-              >
-                <p className="text-sm whitespace-pre-wrap">{message.text}</p>
-                {message.analysis && (
-                  <div className="mt-2 pt-2 border-t border-border/50">
-                    <p className="text-xs font-semibold mb-1">Assessment:</p>
-                    {message.analysis.risk_level && (
-                      <Badge
-                        variant={
-                          message.analysis.risk_level === 'high'
-                            ? 'destructive'
-                            : message.analysis.risk_level === 'medium'
-                            ? 'default'
-                            : 'secondary'
-                        }
-                        className="mr-2"
-                      >
-                        {message.analysis.risk_level.toUpperCase()} RISK
-                      </Badge>
-                    )}
-                    {message.analysis.recommendation && (
-                      <p className="text-xs mt-2">{message.analysis.recommendation}</p>
-                    )}
-                  </div>
-                )}
-              </div>
+              <span className="sr-only">{message.sender === 'user' ? 'You: ' : 'Assistant: '}</span>
+              <p className="whitespace-pre-wrap leading-relaxed">{message.text}</p>
+              {message.analysis && (
+                <div className="mt-3 space-y-2 border-t pt-3">
+                  <p className="text-sm text-muted-foreground">Assessment</p>
+                  {message.analysis.risk_level && (
+                    <Badge variant={message.analysis.risk_level} className="px-2.5 py-1 text-sm">
+                      <span className="capitalize">{message.analysis.risk_level}</span>&nbsp;risk
+                    </Badge>
+                  )}
+                  {message.analysis.recommendation && (
+                    <p className="text-sm text-muted-foreground">{message.analysis.recommendation}</p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         ))}
 
         {loading && (
-          <div className="flex justify-start">
-            <div className="flex items-center gap-2 bg-muted rounded-lg px-4 py-2">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span className="text-sm text-muted-foreground">Thinking...</span>
-            </div>
-          </div>
+          <p className="text-sm text-faint" role="status">
+            Typing
+          </p>
         )}
 
         {completed && (
-          <div className="bg-green-50 border border-green-200 rounded-lg p-4 text-center">
-            <p className="text-sm font-semibold text-green-800 mb-2">
-              Assessment complete. Report has been saved.
+          <div className="flex flex-col gap-4 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex items-center gap-2 text-base">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
+              Assessment complete. Report saved
             </p>
-            <Button onClick={handleRestart} variant="outline" size="sm">
-              Start New Assessment
+            <Button onClick={handleRestart} variant="outline">
+              Start a new assessment
             </Button>
           </div>
         )}
       </div>
 
-      {!completed && messages.length > 0 && messages[messages.length - 1]?.question && (
-        <div className="p-4 border-t space-y-2">
-          <p className="text-xs text-muted-foreground mb-2">Quick replies:</p>
-          <div className="flex flex-wrap gap-2">
-            {messages[messages.length - 1].question.options?.map((option, idx) => (
-              <Button
-                key={idx}
-                variant="outline"
-                size="sm"
-                onClick={() => handleQuickReply(option)}
-                disabled={loading}
-              >
-                {option}
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
-
       {!completed && (
-        <form onSubmit={handleSubmit} className="p-4 border-t">
-          <div className="flex gap-2">
+        <div className="space-y-4 border-t bg-card p-5">
+          {messages[messages.length - 1]?.question?.options?.length > 0 && (
+            <div className="space-y-2">
+              <p className="eyebrow">Quick replies</p>
+              <div className="flex flex-wrap gap-2">
+                {messages[messages.length - 1].question.options?.map((option, idx) => (
+                  <Button
+                    key={idx}
+                    variant="outline"
+                    onClick={() => handleQuickReply(option)}
+                    disabled={loading}
+                  >
+                    {option}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="flex gap-2">
             <Input
               ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Type your answer..."
+              placeholder="Your answer"
+              aria-label="Your answer"
               disabled={loading || completed}
               className="flex-1"
             />
             <Button type="submit" disabled={loading || completed || !input.trim()}>
-              <Send className="h-4 w-4" />
+              <Send aria-hidden="true" />
+              Send
             </Button>
-          </div>
-        </form>
+          </form>
+        </div>
       )}
     </div>
   )
 }
 
 export default Chatbot
-

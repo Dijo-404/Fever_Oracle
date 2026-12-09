@@ -1,145 +1,226 @@
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-*/
+/* Fever Oracle design tokens. Graphite surfaces, off-white ink, one heat scale for risk.
+All colors are HSL channels so Tailwind can apply opacity. */
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 215 25% 15%;
+    color-scheme: dark;
 
-    --card: 0 0% 100%;
-    --card-foreground: 215 25% 15%;
+    /* Graphite ramp */
+    --background: 210 11% 4%; /* paper #08090a */
+    --foreground: 220 14% 96%; /* ink #f2f3f5 */
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 215 25% 15%;
+    --card: 220 10% 6%; /* #0e0f11 */
+    --card-foreground: 220 14% 96%;
 
-    --primary: 210 90% 48%;
-    --primary-foreground: 0 0% 100%;
+    --popover: 225 9% 9%; /* #141518 */
+    --popover-foreground: 220 14% 96%;
 
-    --secondary: 165 65% 45%;
-    --secondary-foreground: 0 0% 100%;
+    /* Primary action is ink on paper, not a hue */
+    --primary: 220 14% 96%;
+    --primary-foreground: 210 11% 4%;
 
-    --muted: 210 20% 94%;
-    --muted-foreground: 215 15% 50%;
+    --secondary: 228 8% 12%; /* #1b1c20 */
+    --secondary-foreground: 220 14% 96%;
 
-    --accent: 185 65% 50%;
-    --accent-foreground: 0 0% 100%;
+    --muted: 225 9% 9%;
+    --muted-foreground: 219 8% 64%; /* #9da2ab */
+    --faint: 218 6% 51%; /* #7b818b */
 
-    --destructive: 0 85% 55%;
-    --destructive-foreground: 0 0% 100%;
+    --accent: 228 8% 12%;
+    --accent-foreground: 220 14% 96%;
 
-    --warning: 30 95% 55%;
-    --warning-foreground: 0 0% 100%;
+    /* Heat scale: the one place risk gets color */
+    --heat-low: 215 11% 60%; /* #8d96a3 */
+    --heat-medium: 35 77% 61%; /* #e8a84e */
+    --heat-high: 9 72% 64%; /* #e5735f */
+    --heat-critical: 350 80% 60%; /* #ed4766 */
 
-    --success: 145 65% 45%;
-    --success-foreground: 0 0% 100%;
+    --destructive: 9 72% 64%;
+    --destructive-foreground: 210 11% 4%;
 
-    --border: 215 20% 88%;
-    --input: 215 20% 88%;
-    --ring: 210 90% 48%;
+    --warning: 35 77% 61%;
+    --warning-foreground: 210 11% 4%;
 
-    --radius: 0.5rem;
+    --success: 153 43% 56%; /* #5fbf94 */
+    --success-foreground: 210 11% 4%;
 
-    --chart-1: 210 90% 48%;
-    --chart-2: 165 65% 45%;
-    --chart-3: 185 65% 50%;
-    --chart-4: 30 95% 55%;
-    --chart-5: 0 85% 55%;
+    /* Hairlines: ink at 8% and 16% over card */
+    --border: 220 6% 13%;
+    --input: 225 4% 21%;
+    --ring: 220 14% 96%;
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --radius: 0.75rem;
 
-    /* Clinical dashboard specific */
-    --gradient-primary: linear-gradient(135deg, hsl(210 90% 48%) 0%, hsl(210 80% 60%) 100%);
-    --gradient-alert: linear-gradient(135deg, hsl(0 85% 55%) 0%, hsl(30 95% 55%) 100%);
-    --shadow-elevated: 0 4px 20px -2px hsl(215 25% 15% / 0.08);
-    --shadow-card: 0 2px 8px -1px hsl(215 25% 15% / 0.06);
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
+    /* Data series */
+    --chart-1: 189 62% 57%; /* wastewater #4cc2d6 */
+    --chart-2: 250 77% 78%; /* pharmacy #a99cf2 */
+    --chart-3: 9 72% 64%; /* clinical cases */
+    --chart-4: 35 77% 61%;
+    --chart-5: 219 8% 64%;
 
-  .dark {
-    --background: 215 30% 8%;
-    --foreground: 210 20% 95%;
+    --sidebar-background: 220 10% 6%;
+    --sidebar-foreground: 220 14% 96%;
+    --sidebar-primary: 220 14% 96%;
+    --sidebar-primary-foreground: 210 11% 4%;
+    --sidebar-accent: 228 8% 12%;
+    --sidebar-accent-foreground: 220 14% 96%;
+    --sidebar-border: 220 6% 13%;
+    --sidebar-ring: 220 14% 96%;
 
-    --card: 215 25% 12%;
-    --card-foreground: 210 20% 95%;
-
-    --popover: 215 25% 12%;
-    --popover-foreground: 210 20% 95%;
-
-    --primary: 210 90% 55%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 165 60% 50%;
-    --secondary-foreground: 0 0% 100%;
-
-    --muted: 215 20% 18%;
-    --muted-foreground: 215 10% 65%;
-
-    --accent: 185 65% 55%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 80% 60%;
-    --destructive-foreground: 0 0% 100%;
-
-    --warning: 30 90% 60%;
-    --warning-foreground: 0 0% 100%;
-
-    --success: 145 60% 50%;
-    --success-foreground: 0 0% 100%;
-
-    --border: 215 20% 20%;
-    --input: 215 20% 20%;
-    --ring: 210 90% 55%;
-
-    --chart-1: 210 90% 55%;
-    --chart-2: 165 60% 50%;
-    --chart-3: 185 65% 55%;
-    --chart-4: 30 90% 60%;
-    --chart-5: 0 80% 60%;
-
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-
-    --shadow-elevated: 0 4px 20px -2px hsl(0 0% 0% / 0.3);
-    --shadow-card: 0 2px 8px -1px hsl(0 0% 0% / 0.2);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   * {
     @apply border-border;
   }
 
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
-  .animate-pulse-glow {
-    animation: pulse-glow 2s ease-in-out infinite;
+  ::selection {
+    background: hsl(var(--foreground) / 0.16);
   }
 
-  @keyframes pulse-glow {
-    0%, 100% {
-      opacity: 1;
-    }
-    50% {
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Small faint label above a value or a group */
+  .eyebrow {
+    @apply text-xs text-faint;
+  }
+
+  /* Live status dot, the only element allowed to pulse */
+  .live-dot {
+    @apply relative inline-flex h-2 w-2 rounded-full bg-success;
+  }
+
+  .live-dot::after {
+    content: "";
+    @apply absolute inset-0 rounded-full bg-success;
+    animation: live-ping 2s var(--ease-out) infinite;
+  }
+
+  @keyframes live-ping {
+    0% {
+      transform: scale(1);
       opacity: 0.6;
     }
+    100% {
+      transform: scale(2.4);
+      opacity: 0;
+    }
+  }
+
+  .rise {
+    animation: rise 0.7s var(--ease-out) both;
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* Outside @layer so Tailwind does not purge selectors only Leaflet uses */
+/* Leaflet on graphite */
+.leaflet-container {
+  @apply bg-background font-sans;
+}
+
+/* OSM tiles darkened to graphite; overlay pane (heat circles) is unaffected */
+.leaflet-tile-pane {
+  filter: grayscale(1) invert(1) brightness(0.62) contrast(1.1);
+}
+
+.leaflet-bar {
+  border: 1px solid hsl(var(--border)) !important;
+  box-shadow: none !important;
+}
+
+.leaflet-bar a,
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+  @apply !border-border !bg-card !text-foreground;
+}
+
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+  @apply !bg-secondary;
+}
+
+.leaflet-control-zoom a {
+  @apply !border-border !bg-card !text-foreground;
+}
+
+.leaflet-bar a.leaflet-disabled {
+  @apply !bg-card !text-faint;
+}
+
+.leaflet-control-attribution {
+  @apply !bg-background/80 !text-faint;
+}
+
+.leaflet-control-attribution a {
+  @apply !text-muted-foreground;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  @apply !bg-popover !text-popover-foreground;
+  box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.8) !important;
+}
+
+.leaflet-popup-content-wrapper {
+  @apply !border !border-border;
+}
+
+.leaflet-popup-content {
+  @apply !m-5 !text-sm;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  @apply !text-muted-foreground hover:!text-foreground;
+}
+
+/* Region marker: 44px tap target around a 12px heat dot */
+.leaflet-marker-icon.region-marker {
+  @apply flex items-center justify-center;
+}
+
+.region-marker span {
+  @apply h-3 w-3 rounded-full border-[1.5px] border-background;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

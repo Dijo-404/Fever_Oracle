@@ -1,3 +1,5 @@
+import defaultTheme from "tailwindcss/defaultTheme";
+
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ["class"],
@@ -19,7 +21,21 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ['"Geist Variable"', ...defaultTheme.fontFamily.sans],
+        mono: ['"Geist Mono Variable"', ...defaultTheme.fontFamily.mono],
+      },
+      transitionTimingFunction: {
+        out: "var(--ease-out)",
+      },
       colors: {
+        faint: "hsl(var(--faint))",
+        heat: {
+          low: "hsl(var(--heat-low))",
+          medium: "hsl(var(--heat-medium))",
+          high: "hsl(var(--heat-high))",
+          critical: "hsl(var(--heat-critical))",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -62,9 +78,10 @@ export default {
           foreground: "hsl(var(--card-foreground))",
         },
       },
+      // Depth comes from surface steps and hairlines, not shadows
       boxShadow: {
-        'elevated': 'var(--shadow-elevated)',
-        'card': 'var(--shadow-card)',
+        elevated: "none",
+        card: "none",
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -75,4 +92,3 @@ export default {
   },
   plugins: [],
 }
-

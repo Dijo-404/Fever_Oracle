@@ -3,7 +3,7 @@ import { adminAPI } from '@/lib/api'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import ErrorMessage from '@/components/ErrorMessage'
 import { formatDate } from '@/lib/utils'
-import { AlertCircle } from 'lucide-react'
+import RiskBadge from '@/components/RiskBadge'
 
 export default function Alerts() {
   const [alerts, setAlerts] = useState([])
@@ -78,12 +78,6 @@ export default function Alerts() {
     }
   }
 
-  const getScoreColor = (score) => {
-    if (score >= 0.9) return 'bg-destructive/10 text-destructive'
-    if (score >= 0.7) return 'bg-yellow-100 text-yellow-800'
-    return 'bg-green-100 text-green-800'
-  }
-
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -93,72 +87,65 @@ export default function Alerts() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="rise space-y-8">
       <div>
-        <h1 className="text-3xl font-bold">Alerts</h1>
-        <p className="text-muted-foreground mt-1">System alerts and notifications</p>
+        <h1 className="text-2xl font-medium">Alerts</h1>
+        <p className="mt-1 text-sm text-muted-foreground">System alerts and notifications</p>
       </div>
 
-      {error && alerts.length === 0 && (
-        <div className="mb-4">
-          <ErrorMessage message={error} />
-        </div>
-      )}
+      {error && alerts.length === 0 && <ErrorMessage message={error} />}
 
       {/* Alerts List */}
-      <div className="space-y-4">
-        {alerts.length === 0 ? (
-          <div className="bg-card border border-border rounded-lg p-8 text-center text-muted-foreground">
-            No alerts found
-          </div>
-        ) : (
-          alerts.map((alert, index) => (
-            <div
-              key={index}
-              className="bg-card border border-border rounded-lg p-6 hover:shadow-md transition-shadow"
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex items-start gap-4 flex-1">
-                  <div className="h-10 w-10 rounded-full bg-destructive/10 flex items-center justify-center flex-shrink-0">
-                    <AlertCircle className="h-5 w-5 text-destructive" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-3 mb-2 flex-wrap">
-                      <h3 className="text-sm font-semibold">{alert.alert_id || alert.id}</h3>
-                      {alert.severity && (
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-                          alert.severity === 'high' ? 'bg-red-100 text-red-800' :
-                          alert.severity === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                          'bg-green-100 text-green-800'
-                        }`}>
-                          {alert.severity.toUpperCase()}
-                        </span>
-                      )}
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getScoreColor(alert.similarity_match_score)}`}>
-                        {(alert.similarity_match_score * 100).toFixed(0)}% match
-                      </span>
-                    </div>
-                    {alert.region && (
-                      <p className="text-xs text-muted-foreground mb-1">
-                        <span className="font-medium">Region:</span> {alert.region}
-                      </p>
-                    )}
-                    <p className="text-sm text-muted-foreground mb-2">{alert.description || alert.message}</p>
-                    <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
-                      <span>{formatDate(alert.timestamp)}</span>
-                      {alert.source && <span>• Source: {alert.source}</span>}
-                      {alert.confidence && <span>• Confidence: {alert.confidence}%</span>}
-                      {alert.affectedPopulation > 0 && (
-                        <span>• Affected: {alert.affectedPopulation.toLocaleString()}</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
+      {alerts.length === 0 ? (
+        <div className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">
+          No alerts found
+        </div>
+      ) : (
+        <div className="divide-y divide-border rounded-lg border bg-card">
+          {alerts.map((alert, index) => (
+            <div key={index} className="p-5">
+              <div className="flex flex-wrap items-center gap-3">
+                <h3 className="font-mono text-sm font-medium">{alert.alert_id || alert.id}</h3>
+                {alert.severity && <RiskBadge level={alert.severity} />}
+                <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                  {(alert.similarity_match_score * 100).toFixed(0)}% match
+                </span>
               </div>
+              <p className="mt-2 text-sm text-muted-foreground">{alert.description || alert.message}</p>
+              <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs">
+                {alert.region && (
+                  <div className="flex gap-2">
+                    <dt className="text-faint">Region</dt>
+                    <dd className="text-muted-foreground">{alert.region}</dd>
+                  </div>
+                )}
+                {alert.source && (
+                  <div className="flex gap-2">
+                    <dt className="text-faint">Source</dt>
+                    <dd className="text-muted-foreground">{alert.source}</dd>
+                  </div>
+                )}
+                {alert.confidence && (
+                  <div className="flex gap-2">
+                    <dt className="text-faint">Confidence</dt>
+                    <dd className="font-mono tabular-nums text-muted-foreground">{alert.confidence}%</dd>
+                  </div>
+                )}
+                {alert.affectedPopulation > 0 && (
+                  <div className="flex gap-2">
+                    <dt className="text-faint">Affected</dt>
+                    <dd className="font-mono tabular-nums text-muted-foreground">{alert.affectedPopulation.toLocaleString()}</dd>
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <dt className="text-faint">Time</dt>
+                  <dd className="font-mono tabular-nums text-muted-foreground">{formatDate(alert.timestamp)}</dd>
+                </div>
+              </dl>
             </div>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

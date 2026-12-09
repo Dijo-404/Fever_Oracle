@@ -19,19 +19,17 @@ export default function DashboardLayout() {
   return (
     <div className="min-h-screen bg-background">
       {/* Sidebar */}
-      <aside className="fixed left-0 top-0 h-full w-64 bg-card border-r border-border">
+      <aside className="fixed left-0 top-0 h-full w-60 bg-card border-r border-border">
         <div className="flex flex-col h-full">
           {/* Logo */}
-          <div className="h-16 border-b border-border flex items-center px-6">
-            <div className="flex items-center gap-2">
-              <Activity className="h-6 w-6 text-primary" />
-              <span className="text-xl font-bold">Fever Oracle</span>
-            </div>
-            <span className="ml-2 text-xs text-muted-foreground">Admin</span>
+          <div className="flex h-14 items-center gap-2 border-b border-border px-6">
+            <Activity className="h-4 w-4 text-foreground" />
+            <span className="text-base font-medium">Fever Oracle</span>
+            <span className="text-xs text-faint">Admin</span>
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 p-4 space-y-1">
+          <nav className="flex-1 space-y-1 p-3">
             {navItems.map((item) => {
               const Icon = item.icon
               return (
@@ -40,14 +38,14 @@ export default function DashboardLayout() {
                   to={item.path}
                   className={({ isActive }) =>
                     cn(
-                      "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors",
+                      "flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors",
                       isActive
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                        ? "bg-secondary text-foreground"
+                        : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
                     )
                   }
                 >
-                  <Icon className="h-5 w-5" />
+                  <Icon className="h-4 w-4" />
                   {item.label}
                 </NavLink>
               )
@@ -57,12 +55,11 @@ export default function DashboardLayout() {
       </aside>
 
       {/* Main Content */}
-      <main className="ml-64">
-        <div className="p-8">
+      <main className="ml-60">
+        <div className="px-6 py-8 lg:px-8">
           <Outlet />
         </div>
       </main>
     </div>
   )
 }
-

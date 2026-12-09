@@ -4,7 +4,6 @@ import StatCard from '@/components/StatCard'
 import LoadingSpinner from '@/components/LoadingSpinner'
 import ErrorMessage from '@/components/ErrorMessage'
 import OutbreakMap from '@/components/OutbreakMap'
-import { Building2, Users, MapPin, Bell } from 'lucide-react'
 import { formatNumber } from '@/lib/utils'
 
 export default function Dashboard() {
@@ -55,52 +54,43 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="rise space-y-8">
       <div>
-        <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-        <p className="text-muted-foreground mt-1">Overview of Fever Oracle system</p>
+        <h1 className="text-2xl font-medium">Admin dashboard</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Overview of the Fever Oracle system</p>
       </div>
 
       {/* Only show error if we have no data at all */}
-      {error && !stats && (
-        <div className="mb-4">
-          <ErrorMessage message={error} />
-        </div>
-      )}
+      {error && !stats && <ErrorMessage message={error} />}
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Total Hospitals Connected"
+          title="Hospitals connected"
           value={formatNumber(stats?.hospitals || 0)}
-          icon={Building2}
         />
         <StatCard
-          title="Active Fever Patients"
+          title="Active fever patients"
           value={formatNumber(stats?.active_patients || 0)}
-          icon={Users}
         />
         <StatCard
-          title="Predicted Hotspots"
+          title="Predicted hotspots"
           value={formatNumber(stats?.predicted_hotspots || 0)}
-          icon={MapPin}
         />
         <StatCard
-          title="Alerts (24h)"
+          title="Alerts"
           value={formatNumber(stats?.alerts_24h || 0)}
-          icon={Bell}
+          context="Last 24 hours"
         />
       </div>
 
       {/* Outbreak Map */}
-      <div className="mt-6">
+      <div>
         <div className="mb-4">
-          <h2 className="text-2xl font-bold">Outbreak Map</h2>
-          <p className="text-muted-foreground mt-1">Interactive map showing predicted hotspots and outbreak cases</p>
+          <h2 className="text-base font-medium">Outbreak map</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Predicted hotspots and outbreak cases</p>
         </div>
-        <div className="bg-card border border-border rounded-lg p-6">
-          <OutbreakMap height="500px" />
-        </div>
+        <OutbreakMap height="500px" />
       </div>
     </div>
   )

@@ -5,6 +5,7 @@ import 'leaflet/dist/leaflet.css'
 import { adminAPI } from '@/lib/api'
 import { INDIA_REGIONS, INDIA_CENTER } from '@/lib/indiaRegions'
 import { Loader2 } from 'lucide-react'
+import RiskBadge from '@/components/RiskBadge'
 
 // Fix for default marker icons in React-Leaflet
 delete L.Icon.Default.prototype._getIconUrl
@@ -22,16 +23,19 @@ const MapController = ({ center }) => {
   return null
 }
 
+// Heat scale hex values (Leaflet needs literal colors, mirrors --heat-* tokens)
 const getMarkerColor = (riskLevel) => {
   switch (riskLevel?.toLowerCase()) {
+    case 'critical':
+      return '#ed4766'
     case 'high':
-      return '#ef4444' // red
+      return '#e5735f'
     case 'medium':
-      return '#f59e0b' // amber
+      return '#e8a84e'
     case 'low':
-      return '#10b981' // green
+      return '#8d96a3'
     default:
-      return '#6b7280' // gray
+      return '#7b818b' // faint
   }
 }
 
@@ -87,21 +91,21 @@ export default function OutbreakMap({ height = '500px', selectedFeverType }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center border rounded-lg" style={{ height }}>
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex items-center justify-center rounded-lg border" style={{ height }}>
+        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
       </div>
     )
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {error && (
-        <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-800">
-          {error} - Using mock data
+        <div className="rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">
+          {error}, using mock data
         </div>
       )}
       
-      <div style={{ height, width: '100%' }} className="rounded-lg overflow-hidden border">
+      <div style={{ height, width: '100%' }} className="overflow-hidden rounded-lg border">
         <MapContainer
           center={INDIA_CENTER}
           zoom={5}
@@ -131,50 +135,43 @@ export default function OutbreakMap({ height = '500px', selectedFeverType }) {
                   pathOptions={{
                     color,
                     fillColor: color,
-                    fillOpacity: 0.3,
+                    fillOpacity: 0.35,
+                    weight: 1.5,
                   }}
                 />
                 <Marker
                   position={[lat, lng]}
                   icon={L.divIcon({
                     className: 'custom-marker',
-                    html: `<div style="background-color: ${color}; width: 20px; height: 20px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"></div>`,
-                    iconSize: [20, 20],
+                    html: `<div style="background-color: ${color}; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #08090a;"></div>`,
+                    iconSize: [12, 12],
                   })}
                 >
                   <Popup>
-                    <div className="p-2 min-w-[200px]">
-                      <h3 className="font-bold text-lg mb-2">{outbreakCase.region}</h3>
-                      <div className="space-y-1 text-sm">
-                        <div>
-                          <span className="font-semibold">Cases: </span>
-                          <span>{outbreakCase.case_count}</span>
+                    <div className="min-w-48">
+                      <h3 className="pr-4 text-sm font-medium">{outbreakCase.region}</h3>
+                      <dl className="mt-3 space-y-2">
+                        <div className="flex items-center justify-between gap-4">
+                          <dt className="text-faint">Cases</dt>
+                          <dd className="font-mono tabular-nums">{outbreakCase.case_count}</dd>
                         </div>
-                        <div>
-                          <span className="font-semibold">Risk Level: </span>
-                          <span className={`px-2 py-0.5 rounded text-xs font-medium ${
-                            outbreakCase.risk_level === 'high'
-                              ? 'bg-red-100 text-red-800'
-                              : outbreakCase.risk_level === 'medium'
-                              ? 'bg-yellow-100 text-yellow-800'
-                              : 'bg-green-100 text-green-800'
-                          }`}>
-                            {outbreakCase.risk_level?.toUpperCase()}
-                          </span>
+                        <div className="flex items-center justify-between gap-4">
+                          <dt className="text-faint">Risk level</dt>
+                          <dd><RiskBadge level={outbreakCase.risk_level} /></dd>
                         </div>
                         {outbreakCase.trend && (
-                          <div>
-                            <span className="font-semibold">Trend: </span>
-                            <span className="capitalize">{outbreakCase.trend}</span>
+                          <div className="flex items-center justify-between gap-4">
+                            <dt className="text-faint">Trend</dt>
+                            <dd className="capitalize text-muted-foreground">{outbreakCase.trend}</dd>
                           </div>
                         )}
                         {outbreakCase.lead_time_days && (
-                          <div>
-                            <span className="font-semibold">Lead Time: </span>
-                            <span>{outbreakCase.lead_time_days} days</span>
+                          <div className="flex items-center justify-between gap-4">
+                            <dt className="text-faint">Lead time</dt>
+                            <dd className="font-mono tabular-nums">{outbreakCase.lead_time_days} days</dd>
                           </div>
                         )}
-                      </div>
+                      </dl>
                     </div>
                   </Popup>
                 </Marker>
@@ -184,18 +181,18 @@ export default function OutbreakMap({ height = '500px', selectedFeverType }) {
         </MapContainer>
       </div>
       
-      <div className="flex flex-wrap gap-4 text-sm">
+      <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
         <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded-full bg-red-500"></div>
-          <span>High Risk</span>
+          <div className="h-2 w-2 rounded-full bg-heat-high"></div>
+          <span>High risk</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded-full bg-amber-500"></div>
-          <span>Medium Risk</span>
+          <div className="h-2 w-2 rounded-full bg-heat-medium"></div>
+          <span>Medium risk</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded-full bg-green-500"></div>
-          <span>Low Risk</span>
+          <div className="h-2 w-2 rounded-full bg-heat-low"></div>
+          <span>Low risk</span>
         </div>
       </div>
     </div>
