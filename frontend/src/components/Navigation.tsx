@@ -7,7 +7,8 @@ import { useAuth } from "@/hooks/useAuth";
 const Navigation = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { logout, username } = useAuth();
+  const { logout, user } = useAuth();
+  const username = user?.email;
 
   const handleLogout = () => {
     logout();
@@ -16,79 +17,73 @@ const Navigation = () => {
 
   const navItems = [
     { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { path: "/patient-risk", label: "Patient Risk", icon: TrendingUp },
+    { path: "/patient-risk", label: "Patient risk", icon: TrendingUp },
     { path: "/alerts", label: "Alerts", icon: Bell },
-    { path: "/kafka-monitor", label: "Kafka Monitor", icon: Database }
+    { path: "/kafka-monitor", label: "Data streams", icon: Database },
   ];
 
   return (
-    <nav className="border-b bg-card shadow-sm sticky top-0 z-50">
-      <div className="container mx-auto px-4 sm:px-6">
-        <div className="flex items-center justify-between h-16">
-          <div className="flex items-center gap-4 sm:gap-8">
-            <Link to="/" className="flex items-center gap-2">
-              <Activity className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-              <span className="font-bold text-lg sm:text-xl text-foreground">FEVER ORACLE</span>
-            </Link>
+    <nav className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-6">
+          <Link to="/" className="flex items-center gap-2 rounded-md text-foreground">
+            <Activity className="h-4 w-4" strokeWidth={1.75} />
+            <span className="text-sm font-medium">Fever Oracle</span>
+          </Link>
 
-            <div className="hidden md:flex items-center gap-1">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = location.pathname === item.path;
-                return (
-                  <Link key={item.path} to={item.path}>
-                    <Button
-                      variant={isActive ? "default" : "ghost"}
-                      className={cn(
-                        "gap-2",
-                        isActive && "shadow-sm"
-                      )}
-                    >
-                      <Icon className="h-4 w-4" />
-                      {item.label}
-                    </Button>
-                  </Link>
-                );
-              })}
-            </div>
+          <div className="hidden items-center gap-1 md:flex">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = location.pathname === item.path;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "flex h-8 items-center gap-2 rounded-md px-3 text-sm transition-colors",
+                    isActive
+                      ? "bg-secondary text-foreground"
+                      : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+                  )}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={1.5} />
+                  {item.label}
+                </Link>
+              );
+            })}
           </div>
+        </div>
 
-          <div className="flex items-center gap-2">
-            {username && (
-              <span className="hidden sm:inline text-sm text-muted-foreground">
-                {username}
-              </span>
-            )}
-            <div className="flex md:hidden items-center gap-1">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = location.pathname === item.path;
-                return (
-                  <Link key={item.path} to={item.path}>
-                    <Button
-                      variant={isActive ? "default" : "ghost"}
-                      size="icon"
-                      className={cn(
-                        isActive && "shadow-sm"
-                      )}
-                      title={item.label}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </Button>
-                  </Link>
-                );
-              })}
-            </div>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="gap-2"
-              onClick={handleLogout}
-            >
-              <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Logout</span>
-            </Button>
+        <div className="flex items-center gap-2">
+          {username && (
+            <span className="hidden font-mono text-xs text-faint sm:inline">{username}</span>
+          )}
+          <div className="flex items-center gap-1 md:hidden">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = location.pathname === item.path;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  title={item.label}
+                  aria-label={item.label}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "flex h-10 w-10 items-center justify-center rounded-md transition-colors",
+                    isActive ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={1.5} />
+                </Link>
+              );
+            })}
           </div>
+          <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground" onClick={handleLogout}>
+            <LogOut className="h-4 w-4" strokeWidth={1.5} />
+            <span className="hidden sm:inline">Sign out</span>
+          </Button>
         </div>
       </div>
     </nav>

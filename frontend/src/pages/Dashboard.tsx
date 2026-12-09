@@ -1,9 +1,9 @@
-import { Activity, AlertTriangle, TrendingUp, Users, BarChart3, LineChart, MapPin, Shield, Link2, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
-import { Area, AreaChart, Bar, BarChart, Line, LineChart as RechartsLineChart, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Cell } from "recharts";
+import { Area, AreaChart, Bar, BarChart, Line, LineChart as RechartsLineChart, XAxis, YAxis, CartesianGrid, Cell } from "recharts";
 import { useEffect, useState, useCallback } from "react";
 import { 
   outbreakPredictions, 
@@ -18,6 +18,18 @@ import {
 import { blockchainClient, BlockchainInfo } from "@/lib/blockchain";
 import { toast } from "sonner";
 import OutbreakMap from "@/components/OutbreakMap";
+import StatCard from "@/components/StatCard";
+import {
+  CHART_COLORS,
+  HEAT_TEXT,
+  axisProps,
+  chartContainerClass,
+  chartTooltipClass,
+  gridProps,
+  heatHex,
+  toHeat,
+  type HeatLevel,
+} from "@/lib/heat";
 
 const Dashboard = () => {
   const [blockchainInfo, setBlockchainInfo] = useState<BlockchainInfo | null>(null);
@@ -57,87 +69,101 @@ const Dashboard = () => {
     toast.success("Dashboard refreshed");
   }, [fetchBlockchainInfo]);
 
-  const metrics = [
+  const metrics: { title: string; value: string; change: string; description: string; heat?: HeatLevel }[] = [
     {
-      title: "Outbreak Risk",
+      title: "Outbreak risk",
       value: "Medium",
       change: "+12%",
-      trend: "up",
-      icon: AlertTriangle,
-      iconColor: "text-warning",
-      description: "Regional risk assessment"
+      description: "Regional risk assessment",
+      heat: "medium",
     },
     {
-      title: "Active Alerts",
+      title: "Active alerts",
       value: alertData.length.toString(),
       change: "+3",
-      trend: "up",
-      icon: Activity,
-      iconColor: "text-destructive",
-      description: "Real-time alerts"
+      description: "Real-time alerts",
     },
     {
-      title: "Monitored Regions",
+      title: "Monitored regions",
       value: regionalOutbreakData.length.toString(),
       change: "0",
-      trend: "neutral",
-      icon: MapPin,
-      iconColor: "text-primary",
-      description: "Active monitoring"
+      description: "Active monitoring",
     },
     {
-      title: "At-Risk Patients",
+      title: "At-risk patients",
       value: "142",
       change: "+18",
-      trend: "up",
-      icon: Users,
-      iconColor: "text-warning",
-      description: "High-risk individuals"
-    }
+      description: "High-risk individuals",
+    },
   ];
 
   const outbreakChartConfig = {
     predicted: {
-      label: "Predicted Cases",
-      color: "hsl(var(--chart-1))",
+      label: "Predicted cases",
+      color: CHART_COLORS.cases,
     },
     actual: {
-      label: "Actual Cases",
-      color: "hsl(var(--chart-2))",
+      label: "Actual cases",
+      color: CHART_COLORS.neutral,
     },
   };
 
   const wastewaterChartConfig = {
     viralLoad: {
-      label: "Viral Load",
-      color: "hsl(var(--chart-1))",
+      label: "Viral load",
+      color: CHART_COLORS.wastewater,
     },
     threshold: {
       label: "Threshold",
-      color: "hsl(var(--destructive))",
+      color: CHART_COLORS.neutral,
     },
   };
 
   const caseChartConfig = {
     value: {
-      label: "Daily Cases",
-      color: "hsl(var(--chart-1))",
+      label: "Daily cases",
+      color: CHART_COLORS.cases,
     },
     predicted: {
       label: "Predicted",
-      color: "hsl(var(--chart-2))",
+      color: CHART_COLORS.neutralDim,
     },
   };
 
+  const formatDay = (value: string) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+  const performance = [
+    { label: "Accuracy", value: modelMetrics.accuracy },
+    { label: "Precision", value: modelMetrics.precision },
+    { label: "Recall", value: modelMetrics.recall },
+    { label: "F1 score", value: modelMetrics.f1Score },
+  ];
+
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">Clinical Intelligence Dashboard</h1>
-            <p className="text-sm sm:text-base text-muted-foreground">Real-time outbreak prediction and patient risk monitoring</p>
+      <div className="rise container mx-auto space-y-8 px-6 py-8 lg:px-8">
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-medium">Clinical intelligence dashboard</h1>
+            <p className="text-sm text-muted-foreground">Real-time outbreak prediction and patient risk monitoring</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-4">
+            {blockchainInfo && !error && (
+              <span className="flex items-center gap-2 font-mono text-xs tabular-nums text-faint">
+                {blockchainInfo.is_valid && (
+                  <span className="h-2 w-2 rounded-full bg-success" title="Chain valid" aria-label="Chain valid" />
+                )}
+                Blockchain: {blockchainInfo.chain_length} blocks
+              </span>
+            )}
+            {error && (
+              <Badge variant="destructive" title={error}>
+                Blockchain: {error.includes('Network error') ? 'Offline' : 'Error'}
+              </Badge>
+            )}
+            <span className="font-mono text-xs tabular-nums text-faint">
+              Last updated {new Date().toLocaleTimeString()}
+            </span>
             <Button
               variant="outline"
               size="sm"
@@ -145,88 +171,53 @@ const Dashboard = () => {
               disabled={isRefreshing}
               aria-label="Refresh dashboard"
             >
-              <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
-            {blockchainInfo && !error && (
-              <Badge variant="outline" className="text-xs sm:text-sm flex items-center gap-1.5">
-                <Link2 className="h-3 w-3" />
-                <span>Blockchain: {blockchainInfo.chain_length} blocks</span>
-                {blockchainInfo.is_valid && (
-                  <Shield className="h-3 w-3 text-green-500" />
-                )}
-              </Badge>
-            )}
-            {error && (
-              <Badge variant="destructive" className="text-xs sm:text-sm" title={error}>
-                Blockchain: {error.includes('Network error') ? 'Offline' : 'Error'}
-              </Badge>
-            )}
-            <Badge variant="outline" className="text-xs sm:text-sm">
-              Last updated: {new Date().toLocaleTimeString()}
-            </Badge>
           </div>
         </div>
 
         {/* Metrics Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {metrics.map((metric) => {
-            const Icon = metric.icon;
-            return (
-              <Card key={metric.title} className="shadow-card hover:shadow-elevated transition-all">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">
-                    {metric.title}
-                  </CardTitle>
-                  <Icon className={`h-4 w-4 ${metric.iconColor}`} />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-foreground">{metric.value}</div>
-                  <p className={`text-xs mt-1 ${metric.trend === 'up' ? 'text-warning' : 'text-muted-foreground'}`}>
-                    {metric.change} from last week
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">{metric.description}</p>
-                </CardContent>
-              </Card>
-            );
-          })}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {metrics.map((metric) => (
+            <StatCard
+              key={metric.title}
+              label={metric.title}
+              value={metric.value}
+              context={`${metric.change} from last week · ${metric.description}`}
+              valueClassName={metric.heat ? HEAT_TEXT[metric.heat] : undefined}
+            />
+          ))}
         </div>
 
         {/* Outbreak Predictions Chart */}
-        <Card className="shadow-card">
+        <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <LineChart className="h-5 w-5 text-primary" />
-              14-Day Outbreak Forecast
-            </CardTitle>
-            <CardDescription>Predicted vs Actual Cases</CardDescription>
+            <CardTitle>14-day outbreak forecast</CardTitle>
+            <CardDescription>Predicted vs actual cases</CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={outbreakChartConfig} className="h-[300px]">
+            <ChartContainer config={outbreakChartConfig} className={`h-[300px] ${chartContainerClass}`}>
               <RechartsLineChart data={outbreakPredictions.slice(-14)}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis 
-                  dataKey="date" 
-                  tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                  className="text-xs"
-                />
-                <YAxis className="text-xs" />
-                <ChartTooltip content={<ChartTooltipContent />} />
+                <CartesianGrid {...gridProps} />
+                <XAxis dataKey="date" tickFormatter={formatDay} {...axisProps} />
+                <YAxis {...axisProps} />
+                <ChartTooltip content={<ChartTooltipContent className={chartTooltipClass} />} />
                 <ChartLegend content={<ChartLegendContent />} />
-                <Line 
-                  type="monotone" 
-                  dataKey="predicted" 
-                  stroke="var(--color-predicted)" 
+                <Line
+                  type="monotone"
+                  dataKey="predicted"
+                  stroke="var(--color-predicted)"
                   strokeWidth={2}
                   dot={false}
                 />
-                <Line 
-                  type="monotone" 
-                  dataKey="actual" 
-                  stroke="var(--color-actual)" 
-                  strokeWidth={2}
+                <Line
+                  type="monotone"
+                  dataKey="actual"
+                  stroke="var(--color-actual)"
+                  strokeWidth={1.5}
                   strokeDasharray="5 5"
-                  dot={{ fill: "var(--color-actual)", r: 4 }}
+                  dot={{ fill: "var(--color-actual)", r: 3 }}
                 />
               </RechartsLineChart>
             </ChartContainer>
@@ -234,41 +225,30 @@ const Dashboard = () => {
         </Card>
 
         {/* Outbreak Map */}
-        <Card className="shadow-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <MapPin className="h-5 w-5 text-primary" />
-              Outbreak Map
-            </CardTitle>
-            <CardDescription>Interactive map showing fever outbreak cases by region</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <OutbreakMap height="500px" />
-          </CardContent>
-        </Card>
+        <section className="space-y-4">
+          <div className="space-y-1">
+            <h2 className="text-base font-medium">Outbreak map</h2>
+            <p className="text-sm text-muted-foreground">Interactive map showing fever outbreak cases by region</p>
+          </div>
+          <OutbreakMap height="500px" />
+        </section>
 
         {/* Regional Outbreak Analysis */}
-        <Card className="shadow-card">
+        <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-primary" />
-              Regional Case Distribution
-            </CardTitle>
-            <CardDescription>Active cases by region</CardDescription>
+            <CardTitle>Regional case distribution</CardTitle>
+            <CardDescription>Active cases by region, colored by risk level</CardDescription>
           </CardHeader>
           <CardContent>
-            <ChartContainer config={{ cases: { label: "Cases", color: "hsl(var(--chart-1))" } }} className="h-[300px]">
+            <ChartContainer config={{ cases: { label: "Cases", color: CHART_COLORS.neutral } }} className={`h-[300px] ${chartContainerClass}`}>
               <BarChart data={regionalOutbreakData}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis dataKey="region" className="text-xs" />
-                <YAxis className="text-xs" />
-                <ChartTooltip content={<ChartTooltipContent />} />
+                <CartesianGrid {...gridProps} />
+                <XAxis dataKey="region" {...axisProps} />
+                <YAxis {...axisProps} />
+                <ChartTooltip content={<ChartTooltipContent className={chartTooltipClass} />} />
                 <Bar dataKey="cases" fill="var(--color-cases)" radius={[4, 4, 0, 0]}>
                   {regionalOutbreakData.map((entry, index) => (
-                    <Cell 
-                      key={`cell-${index}`} 
-                      fill={entry.risk === 'high' ? 'hsl(var(--destructive))' : entry.risk === 'medium' ? 'hsl(var(--warning))' : 'hsl(var(--chart-1))'} 
-                    />
+                    <Cell key={`cell-${index}`} fill={heatHex(entry.risk)} />
                   ))}
                 </Bar>
               </BarChart>
@@ -277,39 +257,32 @@ const Dashboard = () => {
         </Card>
 
         {/* Wastewater & Pharmacy Data */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="shadow-card">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <TrendingUp className="h-4 w-4 text-primary" />
-                Wastewater Viral Load (30 days)
-              </CardTitle>
-              <CardDescription className="text-xs">Viral load concentration over time</CardDescription>
+              <CardTitle>Wastewater viral load (30 days)</CardTitle>
+              <CardDescription>Viral load concentration over time</CardDescription>
             </CardHeader>
             <CardContent>
-              <ChartContainer config={wastewaterChartConfig} className="h-[250px]">
+              <ChartContainer config={wastewaterChartConfig} className={`h-[250px] ${chartContainerClass}`}>
                 <AreaChart data={wastewaterData.slice(-14)}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis 
-                    dataKey="date" 
-                    tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                    className="text-xs"
-                  />
-                  <YAxis className="text-xs" />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Area 
-                    type="monotone" 
-                    dataKey="viralLoad" 
-                    fill="var(--color-viralLoad)" 
-                    fillOpacity={0.6}
-                    stroke="var(--color-viralLoad)" 
+                  <CartesianGrid {...gridProps} />
+                  <XAxis dataKey="date" tickFormatter={formatDay} {...axisProps} />
+                  <YAxis {...axisProps} />
+                  <ChartTooltip content={<ChartTooltipContent className={chartTooltipClass} />} />
+                  <Area
+                    type="monotone"
+                    dataKey="viralLoad"
+                    fill="var(--color-viralLoad)"
+                    fillOpacity={0.15}
+                    stroke="var(--color-viralLoad)"
                     strokeWidth={2}
                   />
-                  <Line 
-                    type="monotone" 
-                    dataKey="threshold" 
-                    stroke="var(--color-threshold)" 
-                    strokeWidth={2}
+                  <Line
+                    type="monotone"
+                    dataKey="threshold"
+                    stroke="var(--color-threshold)"
+                    strokeWidth={1.5}
                     strokeDasharray="5 5"
                     dot={false}
                   />
@@ -318,38 +291,37 @@ const Dashboard = () => {
             </CardContent>
           </Card>
 
-          <Card className="shadow-card">
+          <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <BarChart3 className="h-4 w-4 text-primary" />
-                Pharmacy OTC Sales (30 days)
-              </CardTitle>
-              <CardDescription className="text-xs">Over-the-counter medication sales trends</CardDescription>
+              <CardTitle>Pharmacy OTC sales (30 days)</CardTitle>
+              <CardDescription>Over-the-counter medication sales trends</CardDescription>
             </CardHeader>
             <CardContent>
-              <ChartContainer config={{ sales: { label: "Sales Index", color: "hsl(var(--chart-2))" } }} className="h-[250px]">
+              <ChartContainer
+                config={{
+                  sales: { label: "Sales index", color: CHART_COLORS.pharmacy },
+                  baseline: { label: "Baseline", color: CHART_COLORS.neutral },
+                }}
+                className={`h-[250px] ${chartContainerClass}`}
+              >
                 <AreaChart data={pharmacyData.slice(-14)}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis 
-                    dataKey="date" 
-                    tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                    className="text-xs"
-                  />
-                  <YAxis className="text-xs" />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Area 
-                    type="monotone" 
-                    dataKey="sales" 
-                    fill="var(--color-sales)" 
-                    fillOpacity={0.6}
-                    stroke="var(--color-sales)" 
+                  <CartesianGrid {...gridProps} />
+                  <XAxis dataKey="date" tickFormatter={formatDay} {...axisProps} />
+                  <YAxis {...axisProps} />
+                  <ChartTooltip content={<ChartTooltipContent className={chartTooltipClass} />} />
+                  <Area
+                    type="monotone"
+                    dataKey="sales"
+                    fill="var(--color-sales)"
+                    fillOpacity={0.15}
+                    stroke="var(--color-sales)"
                     strokeWidth={2}
                   />
-                  <Line 
-                    type="monotone" 
-                    dataKey="baseline" 
-                    stroke="hsl(var(--muted-foreground))" 
-                    strokeWidth={1}
+                  <Line
+                    type="monotone"
+                    dataKey="baseline"
+                    stroke="var(--color-baseline)"
+                    strokeWidth={1.5}
                     strokeDasharray="3 3"
                     dot={false}
                   />
@@ -360,68 +332,53 @@ const Dashboard = () => {
         </div>
 
         {/* Daily Cases & Alert Feed */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="shadow-card">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <LineChart className="h-5 w-5 text-primary" />
-                Daily Case Predictions
-              </CardTitle>
+              <CardTitle>Daily case predictions</CardTitle>
               <CardDescription>Actual vs predicted daily cases</CardDescription>
             </CardHeader>
             <CardContent>
-              <ChartContainer config={caseChartConfig} className="h-[300px]">
+              <ChartContainer config={caseChartConfig} className={`h-[300px] ${chartContainerClass}`}>
                 <BarChart data={dailyCasePredictions}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis 
-                    dataKey="date" 
-                    tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                    className="text-xs"
-                  />
-                  <YAxis className="text-xs" />
-                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <CartesianGrid {...gridProps} />
+                  <XAxis dataKey="date" tickFormatter={formatDay} {...axisProps} />
+                  <YAxis {...axisProps} />
+                  <ChartTooltip content={<ChartTooltipContent className={chartTooltipClass} />} />
                   <ChartLegend content={<ChartLegendContent />} />
                   <Bar dataKey="value" fill="var(--color-value)" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="predicted" fill="var(--color-predicted)" radius={[4, 4, 0, 0]} opacity={0.7} />
+                  <Bar dataKey="predicted" fill="var(--color-predicted)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ChartContainer>
             </CardContent>
           </Card>
 
           {/* Alert Feed */}
-          <Card className="shadow-card">
+          <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Activity className="h-5 w-5 text-destructive" />
-                Active Alerts
-              </CardTitle>
+              <CardTitle>Active alerts</CardTitle>
               <CardDescription>Real-time system alerts and notifications</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3 max-h-[300px] overflow-y-auto">
+              <div className="max-h-[300px] divide-y overflow-y-auto">
                 {alertData.slice(0, 4).map((alert) => (
-                  <div
-                    key={alert.id}
-                    className="p-3 rounded-lg border bg-card hover:bg-accent/5 transition-colors"
-                  >
-                    <div className="flex items-start justify-between mb-2">
-                      <Badge
-                        variant={alert.severity === 'high' ? 'destructive' : 'default'}
-                        className="text-xs"
-                      >
-                        {alert.severity.toUpperCase()}
+                  <div key={alert.id} className="py-3 first:pt-0 last:pb-0">
+                    <div className="mb-2 flex items-start justify-between gap-2">
+                      <Badge variant={toHeat(alert.severity)} className="capitalize">
+                        {alert.severity}
                       </Badge>
-                      <span className="text-xs text-muted-foreground">{alert.timestamp}</span>
+                      <span className="font-mono text-xs text-faint">{alert.timestamp}</span>
                     </div>
-                    <h4 className="font-semibold text-sm text-foreground mb-1">{alert.region}</h4>
-                    <p className="text-sm text-muted-foreground mb-2">{alert.message}</p>
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span>Confidence: {alert.confidence}%</span>
-                      <span>•</span>
-                      <span>Affected: {alert.affectedPopulation.toLocaleString()}</span>
-                      <Badge variant="outline" className="text-xs ml-auto">
-                        {alert.trend}
-                      </Badge>
+                    <h4 className="text-sm font-medium">{alert.region}</h4>
+                    <p className="mt-1 text-sm text-muted-foreground">{alert.message}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-faint">
+                      <span>
+                        Confidence <span className="font-mono tabular-nums text-muted-foreground">{alert.confidence}%</span>
+                      </span>
+                      <span>
+                        Affected <span className="font-mono tabular-nums text-muted-foreground">{alert.affectedPopulation.toLocaleString()}</span>
+                      </span>
+                      <span className="ml-auto capitalize">{alert.trend}</span>
                     </div>
                   </div>
                 ))}
@@ -431,85 +388,64 @@ const Dashboard = () => {
         </div>
 
         {/* Model Performance & Forecast Accuracy */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="shadow-card">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-primary" />
-                Model Performance Metrics
-              </CardTitle>
+              <CardTitle>Model performance metrics</CardTitle>
               <CardDescription>ML model evaluation metrics</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Accuracy</span>
-                  <span className="text-lg font-bold text-foreground">{modelMetrics.accuracy}%</span>
-                </div>
-                <div className="w-full bg-muted rounded-full h-2">
-                  <div className="bg-primary h-2 rounded-full" style={{ width: `${modelMetrics.accuracy}%` }}></div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Precision</span>
-                  <span className="text-lg font-bold text-foreground">{modelMetrics.precision}%</span>
-                </div>
-                <div className="w-full bg-muted rounded-full h-2">
-                  <div className="h-2 rounded-full" style={{ width: `${modelMetrics.precision}%`, backgroundColor: 'hsl(var(--chart-2))' }}></div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Recall</span>
-                  <span className="text-lg font-bold text-foreground">{modelMetrics.recall}%</span>
-                </div>
-                <div className="w-full bg-muted rounded-full h-2">
-                  <div className="h-2 rounded-full" style={{ width: `${modelMetrics.recall}%`, backgroundColor: 'hsl(var(--chart-3))' }}></div>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">F1 Score</span>
-                  <span className="text-lg font-bold text-foreground">{modelMetrics.f1Score}%</span>
-                </div>
-                <div className="w-full bg-muted rounded-full h-2">
-                  <div className="h-2 rounded-full" style={{ width: `${modelMetrics.f1Score}%`, backgroundColor: 'hsl(var(--chart-4))' }}></div>
-                </div>
-                <div className="flex items-center justify-between pt-2 border-t">
+                {performance.map((metric) => (
+                  <div key={metric.label} className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">{metric.label}</span>
+                      <span className="font-mono text-sm tabular-nums">{metric.value}%</span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-secondary">
+                      <div className="h-full rounded-full bg-foreground" style={{ width: `${metric.value}%` }}></div>
+                    </div>
+                  </div>
+                ))}
+                <div className="flex items-center justify-between border-t pt-4">
                   <span className="text-sm text-muted-foreground">ROC AUC</span>
-                  <span className="text-lg font-bold text-foreground">{modelMetrics.rocAuc.toFixed(2)}</span>
+                  <span className="font-mono text-sm tabular-nums">{modelMetrics.rocAuc.toFixed(2)}</span>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="shadow-card">
+          <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <LineChart className="h-5 w-5 text-primary" />
-                Forecast Accuracy Over Time
-              </CardTitle>
+              <CardTitle>Forecast accuracy over time</CardTitle>
               <CardDescription>30-day accuracy trend</CardDescription>
             </CardHeader>
             <CardContent>
-              <ChartContainer config={{ accuracy: { label: "Accuracy %", color: "hsl(var(--chart-1))" } }} className="h-[250px]">
+              <ChartContainer
+                config={{
+                  accuracy: { label: "Accuracy %", color: "#f2f3f5" },
+                  target: { label: "Target", color: CHART_COLORS.neutralDim },
+                }}
+                className={`h-[250px] ${chartContainerClass}`}
+              >
                 <AreaChart data={forecastAccuracy.slice(-30)}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis 
-                    dataKey="date" 
-                    tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                    className="text-xs"
-                  />
-                  <YAxis domain={[75, 95]} className="text-xs" />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Area 
-                    type="monotone" 
-                    dataKey="accuracy" 
-                    fill="var(--color-accuracy)" 
-                    fillOpacity={0.6}
-                    stroke="var(--color-accuracy)" 
+                  <CartesianGrid {...gridProps} />
+                  <XAxis dataKey="date" tickFormatter={formatDay} {...axisProps} />
+                  <YAxis domain={[75, 95]} {...axisProps} />
+                  <ChartTooltip content={<ChartTooltipContent className={chartTooltipClass} />} />
+                  <Area
+                    type="monotone"
+                    dataKey="accuracy"
+                    fill="var(--color-accuracy)"
+                    fillOpacity={0.08}
+                    stroke="var(--color-accuracy)"
                     strokeWidth={2}
                   />
-                  <Line 
-                    type="monotone" 
-                    dataKey="target" 
-                    stroke="hsl(var(--muted-foreground))" 
-                    strokeWidth={1}
+                  <Line
+                    type="monotone"
+                    dataKey="target"
+                    stroke="var(--color-target)"
+                    strokeWidth={1.5}
                     strokeDasharray="3 3"
                     dot={false}
                   />

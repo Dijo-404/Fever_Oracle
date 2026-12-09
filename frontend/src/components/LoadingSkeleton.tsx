@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export const LoadingSkeleton = () => {
   return (
-    <div className="animate-pulse space-y-4">
+    <div className="space-y-4" aria-busy="true">
       <div className="h-8 bg-muted rounded w-1/3"></div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[1, 2, 3, 4].map((i) => (
@@ -32,7 +32,7 @@ export const LoadingSkeleton = () => {
 
 export const PatientCardSkeleton = () => {
   return (
-    <Card className="shadow-card">
+    <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="space-y-2 flex-1">

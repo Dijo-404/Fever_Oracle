@@ -1,10 +1,9 @@
 import { useState, useEffect, useRef } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 // import { ScrollArea } from "@/components/ui/scroll-area";
-import { Loader2, Send, Bot, User } from "lucide-react";
+import { Check, Loader2, Send } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface Message {
@@ -226,7 +225,7 @@ export const Chatbot = ({ onComplete }: ChatbotProps) => {
               onClick={() => handleMultiChoice(option)}
             >
               {option}
-              {selected.includes(option) && " ✓"}
+              {selected.includes(option) && <Check className="h-4 w-4" />}
             </Button>
           ))}
           {selected.length > 0 && (
@@ -252,29 +251,30 @@ export const Chatbot = ({ onComplete }: ChatbotProps) => {
     if (!analysis) return null;
 
     return (
-      <div className="mt-4 p-4 bg-muted rounded-lg space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="font-semibold">Suspected Fever Type:</span>
+      <div className="mt-3 space-y-2 border-t pt-3 text-sm">
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-muted-foreground">Suspected fever type</span>
           <Badge variant="outline">{analysis.suspected_fever_type}</Badge>
         </div>
-        <div className="flex items-center justify-between">
-          <span className="font-semibold">Risk Score:</span>
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-muted-foreground">Risk score</span>
           <Badge
             variant={
               analysis.risk_score > 70
-                ? "destructive"
+                ? "high"
                 : analysis.risk_score > 50
-                ? "default"
-                : "secondary"
+                ? "medium"
+                : "low"
             }
+            className="font-mono"
           >
             {analysis.risk_score}/100
           </Badge>
         </div>
         {analysis.confidence && (
-          <div className="flex items-center justify-between">
-            <span className="font-semibold">Confidence:</span>
-            <span>{analysis.confidence}%</span>
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-muted-foreground">Confidence</span>
+            <span className="font-mono tabular-nums">{analysis.confidence}%</span>
           </div>
         )}
       </div>
@@ -282,102 +282,77 @@ export const Chatbot = ({ onComplete }: ChatbotProps) => {
   };
 
   return (
-    <Card className="h-full flex flex-col">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Bot className="h-5 w-5" />
-          Symptom Checker Chatbot
-        </CardTitle>
-        <CardDescription>
-          Answer a few questions to get a preliminary assessment
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex-1 flex flex-col">
-        {error && (
-          <Alert variant="destructive" className="mb-4">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+    <div className="flex h-full flex-col rounded-lg border bg-card p-5">
+      {error && (
+        <Alert variant="destructive" className="mb-4">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
 
-        <div className="flex-1 pr-4 overflow-y-auto" ref={scrollRef}>
-          <div className="space-y-4">
-            {messages.map((message) => (
+      <div className="max-h-[480px] flex-1 overflow-y-auto pr-4" ref={scrollRef}>
+        <div className="space-y-4">
+          {messages.map((message) => (
+            <div
+              key={message.id}
+              className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
+            >
               <div
-                key={message.id}
-                className={`flex gap-3 ${
-                  message.sender === "user" ? "justify-end" : "justify-start"
+                className={`max-w-[80%] rounded-lg p-3 ${
+                  message.sender === "user"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted"
                 }`}
               >
-                {message.sender === "bot" && (
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <Bot className="h-4 w-4 text-primary" />
-                  </div>
-                )}
-                <div
-                  className={`max-w-[80%] rounded-lg p-3 ${
-                    message.sender === "user"
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted"
-                  }`}
-                >
-                  <p className="text-sm whitespace-pre-wrap">{message.text}</p>
-                  {message.question && renderQuestionOptions(message.question)}
-                  {message.analysis && renderAnalysis(message.analysis)}
-                </div>
-                {message.sender === "user" && (
-                  <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
-                    <User className="h-4 w-4" />
-                  </div>
-                )}
+                <p className="whitespace-pre-wrap text-sm">{message.text}</p>
+                {message.question && renderQuestionOptions(message.question)}
+                {message.analysis && renderAnalysis(message.analysis)}
               </div>
-            ))}
-            {loading && (
-              <div className="flex gap-3 justify-start">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Bot className="h-4 w-4 text-primary" />
-                </div>
-                <div className="bg-muted rounded-lg p-3">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                </div>
+            </div>
+          ))}
+          {loading && (
+            <div className="flex justify-start">
+              <div className="rounded-lg bg-muted p-3">
+                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
+      </div>
 
-        {!completed && (
-          <div className="mt-4 flex gap-2">
-            <Input
-              ref={inputRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyPress={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSend();
-                }
-              }}
-              placeholder="Type your answer..."
-              disabled={loading}
-            />
-            <Button onClick={handleSend} disabled={loading || !input.trim()}>
-              {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Send className="h-4 w-4" />
-              )}
-            </Button>
-          </div>
-        )}
+      {!completed && (
+        <div className="mt-4 flex gap-2">
+          <Input
+            ref={inputRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyPress={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+              }
+            }}
+            placeholder="Your answer"
+            disabled={loading}
+          />
+          <Button onClick={handleSend} disabled={loading || !input.trim()} aria-label="Send">
+            {loading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Send className="h-4 w-4" />
+            )}
+          </Button>
+        </div>
+      )}
 
-        {completed && (
-          <div className="mt-4 p-4 bg-green-50 dark:bg-green-900/20 rounded-lg text-center">
-            <p className="text-sm text-muted-foreground">
-              Assessment complete. Report has been saved.
-            </p>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      {completed && (
+        <div className="mt-4 flex items-center justify-center gap-2 rounded-lg border p-4">
+          <span className="h-2 w-2 rounded-full bg-success" />
+          <p className="text-sm text-muted-foreground">
+            Assessment complete. Report has been saved.
+          </p>
+        </div>
+      )}
+    </div>
   );
 };
 

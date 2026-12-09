@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Activity, TrendingUp, Database, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 
 interface TopicStats {
   name: string;
@@ -26,7 +26,7 @@ export const KafkaMonitor = () => {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const response = await fetch('/api/kafka/stats');
+        const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/kafka/stats`);
         if (!response.ok) {
           const errorText = await response.text();
           // Check if response is HTML (error page)
@@ -63,13 +63,10 @@ export const KafkaMonitor = () => {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Database className="h-5 w-5" />
-            Kafka Data Pipeline
-          </CardTitle>
+          <CardTitle>Kafka data pipeline</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-sm text-muted-foreground">Loading Kafka statistics...</div>
+          <div className="text-sm text-muted-foreground">Loading Kafka statistics</div>
         </CardContent>
       </Card>
     );
@@ -79,76 +76,70 @@ export const KafkaMonitor = () => {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Database className="h-5 w-5" />
-            Kafka Data Pipeline
-          </CardTitle>
+          <CardTitle>Kafka data pipeline</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-2 text-destructive">
-            <AlertCircle className="h-4 w-4" />
+            <AlertCircle className="h-4 w-4 shrink-0" />
             <span className="text-sm">{error}</span>
           </div>
         </CardContent>
       </Card>
     );
   }
-  
+
+  const isConnected = stats !== null && stats.kafka_available !== false;
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Database className="h-5 w-5 text-primary" />
-          Kafka Data Pipeline
-        </CardTitle>
+        <div className="flex items-center justify-between gap-4">
+          <CardTitle>Kafka data pipeline</CardTitle>
+          {isConnected && (
+            <span className="flex items-center gap-2 text-xs text-faint">
+              <span className="live-dot" />
+              Connected
+            </span>
+          )}
+        </div>
         <CardDescription>Real-time message throughput and topic statistics</CardDescription>
       </CardHeader>
       <CardContent>
         {stats && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-primary" />
-                <span className="text-sm font-medium">Total Throughput</span>
+          <div className="space-y-6">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <p className="text-sm text-muted-foreground">Total throughput</p>
+                <p className="mt-1 text-3xl font-medium tabular-nums">
+                  {stats.total_throughput}
+                  <span className="ml-2 text-sm font-normal text-faint">msg/min</span>
+                </p>
               </div>
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className="text-lg font-semibold">
-                  {stats.total_throughput} msg/min
-                </Badge>
-                {stats.kafka_available === false && (
-                  <Badge variant="destructive" className="text-xs">
-                    Kafka Unavailable
-                  </Badge>
-                )}
-              </div>
+              {stats.kafka_available === false && (
+                <Badge variant="high">Kafka unavailable</Badge>
+              )}
             </div>
-            <div className="space-y-2">
-              <h4 className="text-sm font-semibold text-foreground mb-3">Topic Statistics</h4>
-              {stats.topics.map(topic => (
-                <div key={topic.name} className="flex items-center justify-between p-2 border rounded-lg hover:bg-muted/50 transition-colors">
-                  <div className="flex items-center gap-2 flex-1 min-w-0">
-                    <Activity 
-                      className={`h-4 w-4 flex-shrink-0 ${
-                        topic.status === 'active' 
-                          ? 'text-green-500 animate-pulse' 
-                          : 'text-muted-foreground'
-                      }`} 
-                    />
-                    <span className="text-sm font-medium truncate">
-                      {topic.name.replace('fever-oracle-', '').replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3 flex-shrink-0">
-                    <div className="text-right">
-                      <div className="text-xs text-muted-foreground">Rate</div>
-                      <span className="text-sm font-semibold">{topic.messages_per_minute}/min</span>
+            <div>
+              <h4 className="mb-1 text-sm font-medium">Topic statistics</h4>
+              <div className="divide-y">
+                {stats.topics.map(topic => (
+                  <div key={topic.name} className="flex items-center justify-between gap-4 py-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
+                      <span
+                        className={`h-2 w-2 shrink-0 rounded-full ${topic.status === 'active' ? 'bg-success' : 'bg-faint'}`}
+                        title={topic.status}
+                      />
+                      <span className="truncate text-sm">
+                        {topic.name.replace('fever-oracle-', '').replace(/-/g, ' ').replace(/^\w/, l => l.toUpperCase())}
+                      </span>
                     </div>
-                    <Badge variant={topic.status === 'active' ? 'default' : 'outline'} className="text-xs">
-                      {topic.total_messages.toLocaleString()}
-                    </Badge>
+                    <div className="flex shrink-0 items-baseline gap-4 font-mono text-xs tabular-nums">
+                      <span className="text-muted-foreground">{topic.messages_per_minute}/min</span>
+                      <span className="text-faint">{topic.total_messages.toLocaleString()}</span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -156,4 +147,3 @@ export const KafkaMonitor = () => {
     </Card>
   );
 };
-

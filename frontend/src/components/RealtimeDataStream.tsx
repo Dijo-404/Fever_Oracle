@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Activity, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 
 interface StreamMessage {
   topic: string;
@@ -18,7 +18,7 @@ export const RealtimeDataStream = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await fetch('/api/kafka/latest-data?topics=wastewater,pharmacy,alerts,vitals,patients,outbreak');
+        const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/kafka/latest-data?topics=wastewater,pharmacy,alerts,vitals,patients,outbreak`);
         if (!response.ok) {
           const errorText = await response.text();
           // Check if response is HTML (error page)
@@ -84,24 +84,12 @@ export const RealtimeDataStream = () => {
     return dataStr;
   };
 
-  const getTopicColor = (topic: string) => {
-    const colors: Record<string, string> = {
-      'wastewater': 'bg-blue-500/10 text-blue-600 border-blue-500/20',
-      'pharmacy': 'bg-purple-500/10 text-purple-600 border-purple-500/20',
-      'alerts': 'bg-red-500/10 text-red-600 border-red-500/20',
-      'vitals': 'bg-green-500/10 text-green-600 border-green-500/20',
-      'patients': 'bg-orange-500/10 text-orange-600 border-orange-500/20',
-      'outbreak': 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20',
-    };
-    return colors[topic] || 'bg-muted text-foreground border-border';
-  };
-  
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Activity className={`h-5 w-5 ${isActive ? 'text-green-500 animate-pulse' : 'text-muted-foreground'}`} />
-          Real-time Data Stream
+          {isActive && <span className="live-dot" aria-label="Receiving messages" />}
+          Real-time data stream
         </CardTitle>
         <CardDescription>
           Live messages from Kafka topics (updates every 3 seconds)
@@ -109,33 +97,30 @@ export const RealtimeDataStream = () => {
       </CardHeader>
       <CardContent>
         {isLoading ? (
-          <div className="text-sm text-muted-foreground">Loading stream data...</div>
+          <div className="text-sm text-muted-foreground">Loading stream data</div>
         ) : error ? (
           <div className="flex items-center gap-2 text-destructive">
-            <AlertCircle className="h-4 w-4" />
+            <AlertCircle className="h-4 w-4 shrink-0" />
             <span className="text-sm">{error}</span>
           </div>
         ) : messages.length === 0 ? (
-          <div className="text-sm text-muted-foreground text-center py-8 space-y-2">
+          <div className="space-y-2 py-8 text-center text-sm text-muted-foreground">
             <p>No messages received yet.</p>
-            <p className="text-xs">Make sure Kafka producer is running and generating data.</p>
+            <p className="text-xs text-faint">Make sure Kafka producer is running and generating data.</p>
           </div>
         ) : (
-          <div className="space-y-2 max-h-96 overflow-y-auto">
+          <div className="max-h-96 divide-y overflow-y-auto">
             {messages.map((msg, idx) => (
-              <div 
-                key={idx} 
-                className={`flex flex-col gap-2 p-3 rounded-lg border ${getTopicColor(msg.topic)} transition-all animate-in slide-in-from-right`}
-              >
+              <div key={idx} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
                 <div className="flex items-center justify-between">
-                  <Badge variant="outline" className="text-xs font-mono">
+                  <Badge variant="outline" className="font-mono">
                     {msg.topic}
                   </Badge>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="font-mono text-xs tabular-nums text-faint">
                     {msg.timestamp.toLocaleTimeString()}
                   </span>
                 </div>
-                <pre className="text-xs font-mono overflow-x-auto whitespace-pre-wrap break-words">
+                <pre className="overflow-x-auto whitespace-pre-wrap break-words font-mono text-xs text-muted-foreground">
                   {formatMessage(msg)}
                 </pre>
               </div>
@@ -146,4 +131,3 @@ export const RealtimeDataStream = () => {
     </Card>
   );
 };
-

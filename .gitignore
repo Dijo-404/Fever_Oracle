@@ -49,3 +49,7 @@ Thumbs.db
 
 # Vercel
 .vercel
+
+# Local tool output
+.playwright-mcp/
+supabase/.temp/

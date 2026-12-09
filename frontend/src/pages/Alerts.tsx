@@ -1,14 +1,16 @@
 import { useState, useMemo, useCallback } from "react";
-import { Bell, Shield, Activity, Building2, BarChart3, TrendingUp, AlertTriangle, Users, Search, RefreshCw, Download, Filter } from "lucide-react";
+import { Search, RefreshCw, Download } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 import { Bar, BarChart, XAxis, YAxis, CartesianGrid, Cell, PieChart, Pie } from "recharts";
 import { alertData, regionalOutbreakData, AlertData } from "@/lib/mockData";
+import StatCard from "@/components/StatCard";
+import { CHART_COLORS, HEAT_HEX, axisProps, chartContainerClass, chartTooltipClass, gridProps, toHeat } from "@/lib/heat";
 import { toast } from "sonner";
 
 const Alerts = () => {
@@ -111,21 +113,22 @@ const Alerts = () => {
 
   // Source distribution - filter out zero values
   const sourceDistribution = [
-    { name: "Federated Learning", value: crossInstitutionalAlerts.length, color: "hsl(var(--chart-1))" },
-    { name: "Wastewater", value: localAlerts.filter(a => a.source.includes("Wastewater")).length, color: "hsl(var(--chart-2))" },
-    { name: "Pharmacy", value: localAlerts.filter(a => a.source.includes("Pharmacy")).length, color: "hsl(var(--chart-3))" },
-    { name: "Climate", value: localAlerts.filter(a => a.source.includes("Climate")).length, color: "hsl(var(--chart-4))" },
+    { name: "Federated Learning", value: crossInstitutionalAlerts.length, color: CHART_COLORS.neutral },
+    { name: "Wastewater", value: localAlerts.filter(a => a.source.includes("Wastewater")).length, color: CHART_COLORS.wastewater },
+    { name: "Pharmacy", value: localAlerts.filter(a => a.source.includes("Pharmacy")).length, color: CHART_COLORS.pharmacy },
+    { name: "Climate", value: localAlerts.filter(a => a.source.includes("Climate")).length, color: CHART_COLORS.neutralDim },
   ].filter(item => item.value > 0);
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">Alert System</h1>
-            <p className="text-sm sm:text-base text-muted-foreground">Cross-institutional federated learning and early warning system</p>
+      <div className="rise container mx-auto space-y-8 px-6 py-8 lg:px-8">
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-medium">Alert system</h1>
+            <p className="text-sm text-muted-foreground">Early warnings from wastewater, pharmacy and clinical signals across institutions</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline">Audit logged</Badge>
             <Button
               variant="outline"
               size="sm"
@@ -133,7 +136,7 @@ const Alerts = () => {
               disabled={isRefreshing}
               aria-label="Refresh alerts"
             >
-              <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
             <Button
@@ -142,236 +145,180 @@ const Alerts = () => {
               onClick={handleExport}
               aria-label="Export alerts"
             >
-              <Download className="h-4 w-4 mr-2" />
+              <Download className="h-4 w-4" />
               Export
             </Button>
-            <Badge variant="outline" className="text-xs sm:text-sm flex items-center gap-2">
-              <Shield className="h-3 w-3" />
-              Privacy Protected
-            </Badge>
           </div>
         </div>
 
         {/* Filters */}
-        <Card className="shadow-card">
-          <CardContent className="pt-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search alerts..."
-                  className="pl-10"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  aria-label="Search alerts"
-                />
-              </div>
-              <Select value={severityFilter} onValueChange={(value: "all" | "high" | "medium" | "low") => setSeverityFilter(value)}>
-                <SelectTrigger>
-                  <Filter className="h-4 w-4 mr-2" />
-                  <SelectValue placeholder="Filter by severity" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Severities</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="low">Low</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={sourceFilter} onValueChange={setSourceFilter}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Filter by source" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Sources</SelectItem>
-                  {uniqueSources.map(source => (
-                    <SelectItem key={source} value={source}>{source}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+        <Card className="p-5">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search"
+                className="h-9 pl-9"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search alerts"
+              />
             </div>
-            {searchQuery || severityFilter !== "all" || sourceFilter !== "all" ? (
-              <div className="mt-3 text-sm text-muted-foreground">
-                Showing {filteredAlerts.length} of {alertData.length} alerts
-              </div>
-            ) : null}
-          </CardContent>
+            <Select value={severityFilter} onValueChange={(value: "all" | "high" | "medium" | "low") => setSeverityFilter(value)}>
+              <SelectTrigger className="h-9 bg-card" aria-label="Filter by severity">
+                <SelectValue placeholder="Severity" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All severities</SelectItem>
+                <SelectItem value="high">High</SelectItem>
+                <SelectItem value="medium">Medium</SelectItem>
+                <SelectItem value="low">Low</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={sourceFilter} onValueChange={setSourceFilter}>
+              <SelectTrigger className="h-9 bg-card" aria-label="Filter by source">
+                <SelectValue placeholder="Source" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All sources</SelectItem>
+                {uniqueSources.map(source => (
+                  <SelectItem key={source} value={source}>{source}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {searchQuery || severityFilter !== "all" || sourceFilter !== "all" ? (
+            <div className="mt-3 text-xs text-faint">
+              Showing <span className="font-mono tabular-nums">{filteredAlerts.length}</span> of <span className="font-mono tabular-nums">{alertData.length}</span> alerts
+            </div>
+          ) : null}
         </Card>
 
         {/* Alert Statistics */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card className="shadow-card">
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Total Alerts</p>
-                  <p className="text-2xl font-bold text-foreground">{alertStats.total}</p>
-                </div>
-                <Activity className="h-8 w-8 text-primary opacity-50" />
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="shadow-card">
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">High Severity</p>
-                  <p className="text-2xl font-bold text-destructive">{alertStats.high}</p>
-                </div>
-                <AlertTriangle className="h-8 w-8 text-destructive opacity-50" />
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="shadow-card">
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Affected Population</p>
-                  <p className="text-2xl font-bold text-foreground">{(alertStats.totalAffected / 1000).toFixed(1)}K</p>
-                </div>
-                <Users className="h-8 w-8 text-warning opacity-50" />
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="shadow-card">
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Avg Confidence</p>
-                  <p className="text-2xl font-bold text-foreground">
-                    {alertStats.avgConfidence}%
-                  </p>
-                </div>
-                <TrendingUp className="h-8 w-8 text-success opacity-50" />
-              </div>
-            </CardContent>
-          </Card>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <StatCard
+            label="Total alerts"
+            value={alertStats.total}
+            context={`of ${alertData.length} total`}
+          />
+          <StatCard
+            label="High severity"
+            value={alertStats.high}
+            context={`${alertStats.medium} medium, ${alertStats.low} low`}
+            valueClassName="text-heat-high"
+          />
+          <StatCard
+            label="Affected population"
+            value={`${(alertStats.totalAffected / 1000).toFixed(1)}K`}
+            context={`Across ${alertStats.total} alerts`}
+          />
+          <StatCard
+            label="Avg confidence"
+            value={`${alertStats.avgConfidence}%`}
+            context={`Mean of ${alertStats.total} alerts`}
+          />
         </div>
 
         {/* Alert Trends Chart */}
-        <Card className="shadow-card">
+        <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-primary" />
-              Alert Trends (7 days)
-            </CardTitle>
+            <CardTitle>Alert trends (7 days)</CardTitle>
             <CardDescription>Daily alert distribution by severity</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartContainer config={{
-              alerts: { label: "Total Alerts", color: "hsl(var(--chart-1))" },
-              high: { label: "High", color: "hsl(var(--destructive))" },
-              medium: { label: "Medium", color: "hsl(var(--warning))" },
-              low: { label: "Low", color: "hsl(var(--chart-3))" }
-            }} className="h-[300px]">
+              alerts: { label: "Total alerts", color: CHART_COLORS.neutral },
+              high: { label: "High", color: HEAT_HEX.high },
+              medium: { label: "Medium", color: HEAT_HEX.medium },
+              low: { label: "Low", color: HEAT_HEX.low }
+            }} className={`h-[300px] ${chartContainerClass}`}>
               <BarChart data={alertTrendData}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis dataKey="day" className="text-xs" />
-                <YAxis className="text-xs" />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="low" stackId="a" fill="hsl(var(--chart-3))" radius={[0, 0, 4, 4]} />
-                <Bar dataKey="medium" stackId="a" fill="hsl(var(--warning))" />
-                <Bar dataKey="high" stackId="a" fill="hsl(var(--destructive))" radius={[4, 4, 0, 0]} />
+                <CartesianGrid {...gridProps} />
+                <XAxis dataKey="day" {...axisProps} />
+                <YAxis {...axisProps} />
+                <ChartTooltip content={<ChartTooltipContent className={chartTooltipClass} />} />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Bar dataKey="low" stackId="a" fill={HEAT_HEX.low} radius={[0, 0, 4, 4]} />
+                <Bar dataKey="medium" stackId="a" fill={HEAT_HEX.medium} />
+                <Bar dataKey="high" stackId="a" fill={HEAT_HEX.high} radius={[4, 4, 0, 0]} />
               </BarChart>
             </ChartContainer>
           </CardContent>
         </Card>
 
-        <Tabs defaultValue="cross-institutional" className="space-y-4 sm:space-y-6">
+        <Tabs defaultValue="cross-institutional" className="space-y-6">
           <TabsList className="grid w-full max-w-md grid-cols-2">
-            <TabsTrigger value="cross-institutional" className="text-xs sm:text-sm">
-              <Building2 className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
-              <span className="hidden sm:inline">Cross-Institutional</span>
+            <TabsTrigger value="cross-institutional">
+              <span className="hidden sm:inline">Cross-institutional</span>
               <span className="sm:hidden">Cross</span>
             </TabsTrigger>
-            <TabsTrigger value="local" className="text-xs sm:text-sm">
-              <Bell className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
-              Local Alerts
-            </TabsTrigger>
+            <TabsTrigger value="local">Local alerts</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="cross-institutional" className="space-y-4">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              <Card className="shadow-card lg:col-span-2">
+          <TabsContent value="cross-institutional" className="space-y-6">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              <Card className="lg:col-span-2">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Activity className="h-5 w-5 text-primary" />
-                    Federated Pattern Detection
-                  </CardTitle>
-                  <CardDescription>Cross-institutional alerts from federated learning</CardDescription>
+                  <CardTitle>Cross-institutional patterns</CardTitle>
+                  <CardDescription>Alerts that match across more than one institution</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="divide-y">
                   {crossInstitutionalAlerts.map((alert) => (
-                    <div
-                      key={alert.id}
-                      className="p-4 rounded-lg border bg-card hover:bg-accent/5 transition-colors"
-                    >
-                      <div className="flex items-start justify-between mb-3">
-                        <Badge
-                          variant={alert.severity === 'high' ? 'destructive' : 'default'}
-                          className="text-xs"
-                        >
-                          {alert.severity.toUpperCase()}
+                    <div key={alert.id} className="space-y-3 py-4 first:pt-0 last:pb-0">
+                      <div className="flex items-start justify-between gap-4">
+                        <Badge variant={toHeat(alert.severity)} className="capitalize">
+                          {alert.severity}
                         </Badge>
-                        <span className="text-xs text-muted-foreground">{alert.timestamp}</span>
+                        <span className="font-mono text-xs text-faint">{alert.timestamp}</span>
                       </div>
 
-                      <div className="space-y-3">
-                        <div>
-                          <span className="text-xs text-muted-foreground">Alert ID: </span>
-                          <span className="text-xs font-mono text-foreground">{alert.id}</span>
-                        </div>
-
-                        <div>
-                          <h4 className="text-sm font-semibold text-foreground mb-2">{alert.pattern || alert.message}</h4>
-                          <div className="flex items-center gap-4 mb-2">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs text-muted-foreground">Confidence:</span>
-                              <Badge variant="outline" className="text-xs">{alert.confidence}%</Badge>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs text-muted-foreground">Affected:</span>
-                              <span className="text-xs font-medium text-foreground">{alert.affectedPopulation.toLocaleString()}</span>
-                            </div>
-                            <Badge variant="outline" className="text-xs">
-                              {alert.trend}
-                            </Badge>
-                          </div>
-                        </div>
-
-                        {alert.institutions && (
-                          <div>
-                            <p className="text-xs text-muted-foreground mb-2">Participating Institutions:</p>
-                            <div className="flex flex-wrap gap-2">
-                              {alert.institutions.map((inst, idx) => (
-                                <Badge key={idx} variant="secondary" className="text-xs">
-                                  {inst}
-                                </Badge>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        {!alert.institutions && (
-                          <div>
-                            <p className="text-xs text-muted-foreground mb-2">Region:</p>
-                            <Badge variant="secondary" className="text-xs">
-                              {alert.region}
-                            </Badge>
-                          </div>
-                        )}
+                      <div>
+                        <span className="text-xs text-faint">Alert ID </span>
+                        <span className="font-mono text-xs text-muted-foreground">{alert.id}</span>
                       </div>
+
+                      <div className="space-y-2">
+                        <h4 className="text-sm font-medium">{alert.pattern || alert.message}</h4>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-faint">
+                          <span>
+                            Confidence <span className="font-mono tabular-nums text-muted-foreground">{alert.confidence}%</span>
+                          </span>
+                          <span>
+                            Affected <span className="font-mono tabular-nums text-muted-foreground">{alert.affectedPopulation.toLocaleString()}</span>
+                          </span>
+                          <span className="capitalize">{alert.trend}</span>
+                        </div>
+                      </div>
+
+                      {alert.institutions && (
+                        <div className="space-y-2">
+                          <p className="text-xs text-faint">Participating institutions</p>
+                          <div className="flex flex-wrap gap-2">
+                            {alert.institutions.map((inst, idx) => (
+                              <Badge key={idx} variant="secondary">
+                                {inst}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {!alert.institutions && (
+                        <div className="space-y-2">
+                          <p className="text-xs text-faint">Region</p>
+                          <Badge variant="secondary">
+                            {alert.region}
+                          </Badge>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </CardContent>
               </Card>
 
-              <Card className="shadow-card">
+              <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-sm">
-                    <Building2 className="h-4 w-4 text-primary" />
-                    Alert Sources
-                  </CardTitle>
-                  <CardDescription className="text-xs">Distribution by source type</CardDescription>
+                  <CardTitle>Alert sources</CardTitle>
+                  <CardDescription>Distribution by source type</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ChartContainer config={sourceDistribution.reduce((acc, item) => {
@@ -386,6 +333,8 @@ const Alerts = () => {
                         cx="50%"
                         cy="50%"
                         outerRadius={70}
+                        stroke="hsl(var(--card))"
+                        strokeWidth={2}
                         label={({ cx, cy, midAngle, innerRadius, outerRadius, name, value }) => {
                           const RADIAN = Math.PI / 180;
                           // Position label outside the pie
@@ -400,19 +349,17 @@ const Alerts = () => {
                             <text
                               x={x}
                               y={y}
-                              fill="currentColor"
                               textAnchor={textAnchor}
                               dominantBaseline="middle"
-                              className="text-xs font-medium fill-foreground pointer-events-none"
+                              className="pointer-events-none fill-muted-foreground text-xs"
                             >
                               {`${name}: ${value}`}
                             </text>
                           );
                         }}
                         labelLine={{
-                          stroke: 'currentColor',
+                          stroke: CHART_COLORS.neutralDim,
                           strokeWidth: 1,
-                          strokeOpacity: 0.6,
                         }}
                       >
                         {sourceDistribution.map((entry, index) => (
@@ -424,12 +371,12 @@ const Alerts = () => {
                           if (active && payload && payload.length) {
                             const data = payload[0].payload;
                             return (
-                              <div className="bg-card border rounded-lg p-3 shadow-lg">
-                                <p className="font-semibold text-sm">{data.name}</p>
-                                <p className="text-sm text-muted-foreground">
-                                  Alerts: <span className="font-medium text-foreground">{data.value}</span>
+                              <div className="rounded-md border bg-popover p-3">
+                                <p className="text-xs font-medium">{data.name}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  Alerts: <span className="font-mono tabular-nums text-foreground">{data.value}</span>
                                 </p>
-                                <p className="text-xs text-muted-foreground mt-1">
+                                <p className="mt-1 text-xs text-faint">
                                   {((data.value / alertStats.total) * 100).toFixed(1)}% of total
                                 </p>
                               </div>
@@ -441,21 +388,21 @@ const Alerts = () => {
                     </PieChart>
                   </ChartContainer>
                   {/* Legend */}
-                  <div className="mt-4 space-y-2.5">
+                  <div className="mt-4 space-y-2">
                     {sourceDistribution.map((item, index) => {
                       const percentage = ((item.value / alertStats.total) * 100).toFixed(0);
                       return (
                         <div key={index} className="flex items-center justify-between text-xs">
-                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <div className="flex min-w-0 flex-1 items-center gap-2">
                             <div 
-                              className="w-3.5 h-3.5 rounded-full flex-shrink-0" 
+                              className="h-2 w-2 shrink-0 rounded-full" 
                               style={{ backgroundColor: item.color }}
                             />
-                            <span className="text-foreground font-medium truncate">{item.name}</span>
+                            <span className="truncate">{item.name}</span>
                           </div>
-                          <div className="flex items-center gap-2 flex-shrink-0 ml-2">
-                            <span className="text-muted-foreground whitespace-nowrap">{item.value} alert{item.value !== 1 ? 's' : ''}</span>
-                            <span className="text-foreground font-semibold whitespace-nowrap">({percentage}%)</span>
+                          <div className="ml-2 flex shrink-0 items-center gap-2 font-mono tabular-nums text-muted-foreground">
+                            <span className="whitespace-nowrap">{item.value} alert{item.value !== 1 ? 's' : ''}</span>
+                            <span className="whitespace-nowrap">({percentage}%)</span>
                           </div>
                         </div>
                       );
@@ -465,109 +412,76 @@ const Alerts = () => {
               </Card>
             </div>
 
-            <Card className="shadow-card border-primary/20">
-              <CardContent className="pt-6">
-                <div className="flex items-start gap-3">
-                  <Shield className="h-5 w-5 text-primary mt-0.5" />
-                  <div>
-                    <h4 className="text-sm font-semibold text-foreground mb-1">
-                      Blockchain-Enhanced Privacy & Security
-                    </h4>
-                    <p className="text-xs text-muted-foreground mb-3">
-                      All cross-institutional alerts are generated using federated learning with differential
-                      privacy techniques. No patient data is centralized or shared between institutions.
-                      HIPAA/GDPR compliant with encrypted communications and blockchain-based immutable audit logging.
-                    </p>
-                    <div className="flex flex-wrap gap-2 mt-3">
-                      <Badge variant="outline" className="text-xs">
-                        <Shield className="h-3 w-3 mr-1" />
-                        Blockchain Audit Trail
-                      </Badge>
-                      <Badge variant="outline" className="text-xs">
-                        Zero-Knowledge Proofs
-                      </Badge>
-                      <Badge variant="outline" className="text-xs">
-                        Data Integrity Verification
-                      </Badge>
-                      <Badge variant="outline" className="text-xs">
-                        Immutable Logging
-                      </Badge>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
+            <Card className="p-5">
+              <h4 className="mb-1 text-sm font-medium">
+                Audit trail
+              </h4>
+              <p className="text-xs text-muted-foreground">
+                Alert views and changes are written to a hash-chained audit log, so an edited record breaks the
+                chain. Each role only sees the data its dashboard needs.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Badge variant="outline">Hash-chained audit log</Badge>
+                <Badge variant="outline">SHA-256</Badge>
+                <Badge variant="outline">Role-based access</Badge>
+              </div>
             </Card>
           </TabsContent>
 
-          <TabsContent value="local" className="space-y-4">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <Card className="shadow-card">
+          <TabsContent value="local" className="space-y-6">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Bell className="h-5 w-5 text-warning" />
-                    Environmental & Data Alerts
-                  </CardTitle>
+                  <CardTitle>Environmental & data alerts</CardTitle>
                   <CardDescription>Local alerts from data sources</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-3">
+                <CardContent className="divide-y">
                   {localAlerts.map((alert) => (
-                    <div
-                      key={alert.id}
-                      className="p-4 rounded-lg border bg-card hover:bg-accent/5 transition-colors"
-                    >
-                      <div className="flex items-start justify-between mb-2">
+                    <div key={alert.id} className="py-4 first:pt-0 last:pb-0">
+                      <div className="mb-2 flex items-start justify-between gap-4">
                         <div className="flex items-center gap-2">
-                          <Badge
-                            variant={
-                              alert.severity === 'high' ? 'destructive' :
-                              alert.severity === 'medium' ? 'default' : 'outline'
-                            }
-                            className="text-xs"
-                          >
-                            {alert.severity.toUpperCase()}
+                          <Badge variant={toHeat(alert.severity)} className="capitalize">
+                            {alert.severity}
                           </Badge>
-                          <span className="text-xs font-mono text-muted-foreground">{alert.id}</span>
+                          <span className="font-mono text-xs text-faint">{alert.id}</span>
                         </div>
-                        <span className="text-xs text-muted-foreground">{alert.timestamp}</span>
+                        <span className="font-mono text-xs text-faint">{alert.timestamp}</span>
                       </div>
-                      <div className="mb-2">
-                        <Badge variant="secondary" className="text-xs mb-2">
-                          {alert.source}
-                        </Badge>
-                      </div>
-                      <p className="text-sm text-foreground mb-2">{alert.message}</p>
-                      <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                        <span>Confidence: {alert.confidence}%</span>
-                        <span>•</span>
-                        <span>Affected: {alert.affectedPopulation.toLocaleString()}</span>
-                        <Badge variant="outline" className="text-xs ml-auto">
-                          {alert.trend}
-                        </Badge>
+                      <Badge variant="secondary" className="mb-2">
+                        {alert.source}
+                      </Badge>
+                      <p className="mb-2 text-sm">{alert.message}</p>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-faint">
+                        <span>
+                          Confidence <span className="font-mono tabular-nums text-muted-foreground">{alert.confidence}%</span>
+                        </span>
+                        <span>
+                          Affected <span className="font-mono tabular-nums text-muted-foreground">{alert.affectedPopulation.toLocaleString()}</span>
+                        </span>
+                        <span className="ml-auto capitalize">{alert.trend}</span>
                       </div>
                     </div>
                   ))}
                 </CardContent>
               </Card>
 
-              <Card className="shadow-card">
+              <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="h-5 w-5 text-primary" />
-                    Regional Risk Analysis
-                  </CardTitle>
+                  <CardTitle>Regional risk analysis</CardTitle>
                   <CardDescription>Risk levels by region</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ChartContainer config={{
-                    cases: { label: "Cases", color: "hsl(var(--chart-1))" },
-                    wastewater: { label: "Wastewater", color: "hsl(var(--chart-2))" },
-                    pharmacy: { label: "Pharmacy", color: "hsl(var(--chart-3))" }
-                  }} className="h-[300px]">
+                    cases: { label: "Cases", color: CHART_COLORS.cases },
+                    wastewater: { label: "Wastewater", color: CHART_COLORS.wastewater },
+                    pharmacy: { label: "Pharmacy", color: CHART_COLORS.pharmacy }
+                  }} className={`h-[300px] ${chartContainerClass}`}>
                     <BarChart data={regionalOutbreakData}>
-                      <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                      <XAxis dataKey="region" className="text-xs" angle={-45} textAnchor="end" height={60} />
-                      <YAxis className="text-xs" />
-                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <CartesianGrid {...gridProps} />
+                      <XAxis dataKey="region" angle={-45} textAnchor="end" height={60} {...axisProps} />
+                      <YAxis {...axisProps} />
+                      <ChartTooltip content={<ChartTooltipContent className={chartTooltipClass} />} />
+                      <ChartLegend content={<ChartLegendContent />} />
                       <Bar dataKey="cases" fill="var(--color-cases)" radius={[4, 4, 0, 0]} />
                       <Bar dataKey="wastewater" fill="var(--color-wastewater)" radius={[4, 4, 0, 0]} />
                       <Bar dataKey="pharmacy" fill="var(--color-pharmacy)" radius={[4, 4, 0, 0]} />

@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import OutbreakMap from "@/components/OutbreakMap";
+import StatCard from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Map, AlertTriangle, Users, TrendingUp } from "lucide-react";
 import { apiClient } from "@/lib/api";
+import { toHeat } from "@/lib/heat";
 import { Loader2 } from "lucide-react";
 
 const DoctorDashboard = () => {
@@ -37,207 +37,140 @@ const DoctorDashboard = () => {
     }
   };
 
-  const getSeverityColor = (severity: string) => {
-    switch (severity) {
-      case "high":
-        return "destructive";
-      case "medium":
-        return "default";
-      default:
-        return "secondary";
-    }
-  };
-
   if (loading) {
     return (
-      <div className="container mx-auto p-6 flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="container mx-auto flex min-h-screen items-center justify-center px-6 lg:px-8">
+        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Doctor Dashboard</h1>
-        <p className="text-muted-foreground mt-2">
+    <div className="rise container mx-auto space-y-8 px-6 py-8 lg:px-8">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-medium">Doctor dashboard</h1>
+        <p className="text-sm text-muted-foreground">
           Monitor regional outbreaks, view patient trends, and manage clinical alerts
         </p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Alerts</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{alerts.length}</div>
-            <p className="text-xs text-muted-foreground">Requires attention</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Patients</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{patients.length}</div>
-            <p className="text-xs text-muted-foreground">In monitoring</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">High Risk Cases</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {patients.filter(p => p.riskLevel === "high").length}
-            </div>
-            <p className="text-xs text-muted-foreground">Need immediate care</p>
-          </CardContent>
-        </Card>
+        <StatCard label="Active alerts" value={alerts.length} context="Requires attention" />
+        <StatCard label="Total patients" value={patients.length} context="In monitoring" />
+        <StatCard
+          label="High risk cases"
+          value={patients.filter(p => p.riskLevel === "high").length}
+          context="Need immediate care"
+        />
       </div>
 
-      <Tabs defaultValue="map" className="space-y-4">
+      <Tabs defaultValue="map" className="space-y-6">
         <TabsList>
-          <TabsTrigger value="map">
-            <Map className="h-4 w-4 mr-2" />
-            Outbreak Map
-          </TabsTrigger>
-          <TabsTrigger value="alerts">
-            <AlertTriangle className="h-4 w-4 mr-2" />
-            Clinical Alerts
-          </TabsTrigger>
-          <TabsTrigger value="patients">
-            <Users className="h-4 w-4 mr-2" />
-            Patient Trends
-          </TabsTrigger>
+          <TabsTrigger value="map">Outbreak map</TabsTrigger>
+          <TabsTrigger value="alerts">Clinical alerts</TabsTrigger>
+          <TabsTrigger value="patients">Patient trends</TabsTrigger>
         </TabsList>
 
         <TabsContent value="map" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Regional Outbreak Map</CardTitle>
-              <CardDescription>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-1">
+              <h2 className="text-base font-medium">Regional outbreak map</h2>
+              <p className="text-sm text-muted-foreground">
                 Interactive map showing fever cases by region and type
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="mb-4">
-                <label className="text-sm font-medium mb-2 block">Filter by Fever Type:</label>
-                <select
-                  value={selectedFeverType}
-                  onChange={(e) => setSelectedFeverType(e.target.value)}
-                  className="w-full p-2 border rounded-md"
-                >
-                  <option value="all">All Types</option>
-                  <option value="Dengue">Dengue</option>
-                  <option value="Malaria">Malaria</option>
-                  <option value="Typhoid">Typhoid</option>
-                  <option value="Viral Fever">Viral Fever</option>
-                  <option value="COVID-19">COVID-19</option>
-                </select>
-              </div>
-              <OutbreakMap 
-                selectedFeverType={selectedFeverType === "all" ? undefined : selectedFeverType}
-                height="700px"
-              />
-            </CardContent>
-          </Card>
+              </p>
+            </div>
+            <div className="w-full space-y-1.5 sm:w-48">
+              <label htmlFor="fever-type" className="text-xs text-faint">Fever type</label>
+              <Select value={selectedFeverType} onValueChange={setSelectedFeverType}>
+                <SelectTrigger id="fever-type" className="h-9 bg-card">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All types</SelectItem>
+                  <SelectItem value="Dengue">Dengue</SelectItem>
+                  <SelectItem value="Malaria">Malaria</SelectItem>
+                  <SelectItem value="Typhoid">Typhoid</SelectItem>
+                  <SelectItem value="Viral Fever">Viral Fever</SelectItem>
+                  <SelectItem value="COVID-19">COVID-19</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <OutbreakMap
+            selectedFeverType={selectedFeverType === "all" ? undefined : selectedFeverType}
+            height="700px"
+          />
         </TabsContent>
 
         <TabsContent value="alerts" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Clinical Alerts</CardTitle>
-              <CardDescription>Important alerts requiring your attention</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {alerts.length === 0 ? (
-                  <p className="text-muted-foreground text-center py-8">No alerts at this time</p>
-                ) : (
-                  alerts.map((alert) => (
-                    <Alert key={alert.id} variant={alert.severity === "high" ? "destructive" : "default"}>
-                      <AlertTriangle className="h-4 w-4" />
-                      <AlertDescription>
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <div className="font-semibold">{alert.message}</div>
-                            <div className="text-sm text-muted-foreground mt-1">
-                              {alert.region} • {new Date(alert.timestamp).toLocaleString()}
-                            </div>
-                          </div>
-                          <Badge variant={getSeverityColor(alert.severity)}>
-                            {alert.severity.toUpperCase()}
-                          </Badge>
-                        </div>
-                      </AlertDescription>
-                    </Alert>
-                  ))
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          <div className="space-y-1">
+            <h2 className="text-base font-medium">Clinical alerts</h2>
+            <p className="text-sm text-muted-foreground">Important alerts requiring your attention</p>
+          </div>
+          <div className="divide-y rounded-lg border bg-card">
+            {alerts.length === 0 ? (
+              <p className="p-8 text-center text-sm text-muted-foreground">No alerts at this time</p>
+            ) : (
+              alerts.map((alert) => (
+                <div key={alert.id} className="flex items-start justify-between gap-4 p-5">
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium">{alert.message}</p>
+                    <p className="text-xs text-faint">
+                      {alert.region} · <span className="font-mono">{new Date(alert.timestamp).toLocaleString()}</span>
+                    </p>
+                  </div>
+                  <Badge variant={toHeat(alert.severity)} className="capitalize">
+                    {alert.severity}
+                  </Badge>
+                </div>
+              ))
+            )}
+          </div>
         </TabsContent>
 
         <TabsContent value="patients" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Patient Trends</CardTitle>
-              <CardDescription>Recent patient cases and risk assessments</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
+          <div className="space-y-1">
+            <h2 className="text-base font-medium">Patient trends</h2>
+            <p className="text-sm text-muted-foreground">Recent patient cases and risk assessments</p>
+          </div>
+          <div className="rounded-lg border bg-card">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Patient ID</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Age</TableHead>
+                  <TableHead>Temperature</TableHead>
+                  <TableHead>Risk level</TableHead>
+                  <TableHead>Risk score</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {patients.length === 0 ? (
                   <TableRow>
-                    <TableHead>Patient ID</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Age</TableHead>
-                    <TableHead>Temperature</TableHead>
-                    <TableHead>Risk Level</TableHead>
-                    <TableHead>Risk Score</TableHead>
+                    <TableCell colSpan={6} className="text-center text-muted-foreground">
+                      No patients found
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {patients.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground">
-                        No patients found
+                ) : (
+                  patients.map((patient) => (
+                    <TableRow key={patient.id}>
+                      <TableCell className="font-mono text-xs">{patient.id}</TableCell>
+                      <TableCell className="font-medium">{patient.name}</TableCell>
+                      <TableCell className="tabular-nums">{patient.age}</TableCell>
+                      <TableCell className="font-mono tabular-nums">{patient.lastTemperature}°C</TableCell>
+                      <TableCell>
+                        <Badge variant={toHeat(patient.riskLevel)} className="capitalize">
+                          {patient.riskLevel}
+                        </Badge>
                       </TableCell>
+                      <TableCell className="font-mono tabular-nums">{patient.riskScore}</TableCell>
                     </TableRow>
-                  ) : (
-                    patients.map((patient) => (
-                      <TableRow key={patient.id}>
-                        <TableCell className="font-medium">{patient.id}</TableCell>
-                        <TableCell>{patient.name}</TableCell>
-                        <TableCell>{patient.age}</TableCell>
-                        <TableCell>{patient.lastTemperature}°C</TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              patient.riskLevel === "high"
-                                ? "destructive"
-                                : patient.riskLevel === "medium"
-                                ? "default"
-                                : "secondary"
-                            }
-                          >
-                            {patient.riskLevel}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>{patient.riskScore}</TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </TabsContent>
       </Tabs>
     </div>
@@ -245,4 +178,3 @@ const DoctorDashboard = () => {
 };
 
 export default DoctorDashboard;
-

@@ -2,73 +2,60 @@ import { KafkaMonitor } from "@/components/KafkaMonitor";
 import { RealtimeDataStream } from "@/components/RealtimeDataStream";
 import { ModelPredictions } from "@/components/ModelPredictions";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Database, Activity, TrendingUp } from "lucide-react";
+
+const overview = [
+  { title: "Kafka pipeline", description: "Monitor real-time message throughput and topic statistics" },
+  { title: "Data stream", description: "View live messages flowing through Kafka topics" },
+  { title: "ML predictions", description: "Run predictions using real-time Kafka data" },
+];
+
+const steps = [
+  {
+    title: "Kafka producer",
+    body: "Generates realistic healthcare data (wastewater, pharmacy, patient vitals, alerts) and publishes to Kafka topics.",
+  },
+  {
+    title: "Kafka consumer",
+    body: "Backend service consumes messages from Kafka topics and processes them in real-time.",
+  },
+  {
+    title: "Model predictions",
+    body: "ML model analyzes the latest Kafka data to predict outbreak risk levels with confidence scores.",
+  },
+  {
+    title: "Real-time updates",
+    body: "All components update automatically to show the latest data and predictions.",
+  },
+];
 
 const KafkaMonitorPage = () => {
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">
-              Kafka & Model Monitoring
-            </h1>
-            <p className="text-sm sm:text-base text-muted-foreground">
-              Real-time data pipeline monitoring and ML model predictions
-            </p>
-          </div>
+      <div className="rise container mx-auto space-y-8 px-6 py-8 lg:px-8">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-medium">Kafka & model monitoring</h1>
+          <p className="text-sm text-muted-foreground">
+            Real-time data pipeline monitoring and ML model predictions
+          </p>
         </div>
 
         {/* Overview Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Database className="h-4 w-4 text-primary" />
-                Kafka Pipeline
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground">
-                Monitor real-time message throughput and topic statistics
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Activity className="h-4 w-4 text-green-500" />
-                Data Stream
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground">
-                View live messages flowing through Kafka topics
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-warning" />
-                ML Predictions
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground">
-                Run predictions using real-time Kafka data
-              </p>
-            </CardContent>
-          </Card>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {overview.map((item) => (
+            <Card key={item.title} className="p-5">
+              <h3 className="text-sm font-medium">{item.title}</h3>
+              <p className="mt-1 text-xs text-muted-foreground">{item.description}</p>
+            </Card>
+          ))}
         </div>
 
         {/* Main Components */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-          <div className="space-y-4 sm:space-y-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+          <div className="space-y-6 lg:col-span-2">
             <KafkaMonitor />
             <ModelPredictions />
           </div>
-          <div>
+          <div className="lg:col-span-3">
             <RealtimeDataStream />
           </div>
         </div>
@@ -76,26 +63,18 @@ const KafkaMonitorPage = () => {
         {/* Information Card */}
         <Card>
           <CardHeader>
-            <CardTitle>How It Works</CardTitle>
+            <CardTitle>How it works</CardTitle>
             <CardDescription>Understanding the Kafka pipeline and model integration</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm text-muted-foreground">
-            <div>
-              <strong className="text-foreground">1. Kafka Producer:</strong> Generates realistic healthcare data 
-              (wastewater, pharmacy, patient vitals, alerts) and publishes to Kafka topics.
-            </div>
-            <div>
-              <strong className="text-foreground">2. Kafka Consumer:</strong> Backend service consumes messages 
-              from Kafka topics and processes them in real-time.
-            </div>
-            <div>
-              <strong className="text-foreground">3. Model Predictions:</strong> ML model analyzes the latest 
-              Kafka data to predict outbreak risk levels with confidence scores.
-            </div>
-            <div>
-              <strong className="text-foreground">4. Real-time Updates:</strong> All components update automatically 
-              to show the latest data and predictions.
-            </div>
+            {steps.map((step, index) => (
+              <div key={step.title}>
+                <span className="font-medium text-foreground">
+                  <span className="font-mono tabular-nums">{index + 1}.</span> {step.title}:
+                </span>{" "}
+                {step.body}
+              </div>
+            ))}
           </CardContent>
         </Card>
       </div>
@@ -104,4 +83,3 @@ const KafkaMonitorPage = () => {
 };
 
 export default KafkaMonitorPage;
-

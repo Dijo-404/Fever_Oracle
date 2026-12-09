@@ -2,8 +2,9 @@ import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, Play, RefreshCw, TrendingUp, AlertTriangle } from "lucide-react";
+import { AlertCircle, Play, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { HEAT_BG, HEAT_TEXT, heatFromScore, toHeat } from "@/lib/heat";
 
 interface PredictionResult {
   risk_level: 'high' | 'medium' | 'low';
@@ -28,7 +29,7 @@ export const ModelPredictions = () => {
     
     try {
       // First fetch latest Kafka data
-      const dataResponse = await fetch('/api/kafka/latest-data?topics=wastewater,pharmacy');
+      const dataResponse = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/kafka/latest-data?topics=wastewater,pharmacy`);
       if (!dataResponse.ok) {
         const errorText = await dataResponse.text();
         if (errorText.trim().startsWith('<!')) {
@@ -43,7 +44,7 @@ export const ModelPredictions = () => {
       const kafkaData = await dataResponse.json();
 
       // Then run prediction
-      const predictionResponse = await fetch('/api/model/predict', {
+      const predictionResponse = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/model/predict`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -86,29 +87,15 @@ export const ModelPredictions = () => {
     }
   }, [isAutoRunning, runPrediction]);
 
-  const getRiskColor = (level: string) => {
-    switch (level) {
-      case 'high':
-        return 'bg-destructive text-destructive-foreground';
-      case 'medium':
-        return 'bg-warning text-warning-foreground';
-      default:
-        return 'bg-success text-success-foreground';
-    }
-  };
-
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <TrendingUp className="h-5 w-5 text-primary" />
-          Model Predictions
-        </CardTitle>
+        <CardTitle>Model predictions</CardTitle>
         <CardDescription>
           ML model predictions based on real-time Kafka data
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-6">
         <div className="flex gap-2">
           <Button
             onClick={runPrediction}
@@ -117,100 +104,90 @@ export const ModelPredictions = () => {
           >
             {isLoading ? (
               <>
-                <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                Running...
+                <RefreshCw className="animate-spin" />
+                Running
               </>
             ) : (
               <>
-                <Play className="h-4 w-4 mr-2" />
-                Run Prediction
+                <Play />
+                Run prediction
               </>
             )}
           </Button>
           <Button
-            variant={isAutoRunning ? "destructive" : "outline"}
+            variant={isAutoRunning ? "secondary" : "outline"}
             onClick={() => setIsAutoRunning(!isAutoRunning)}
           >
-            {isAutoRunning ? "Stop Auto" : "Auto Run"}
+            {isAutoRunning ? "Stop auto" : "Auto run"}
           </Button>
         </div>
 
         {error && (
-          <div className="flex items-center gap-2 p-3 bg-destructive/10 text-destructive rounded-lg">
-            <AlertCircle className="h-4 w-4" />
+          <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-destructive">
+            <AlertCircle className="h-4 w-4 shrink-0" />
             <span className="text-sm">{error}</span>
           </div>
         )}
 
         {prediction && (
-          <div className="space-y-4">
-            <div className="p-4 bg-muted rounded-lg space-y-3">
+          <div className="space-y-6">
+            <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Risk Level</span>
-                <Badge className={getRiskColor(prediction.risk_level)}>
-                  {prediction.risk_level.toUpperCase()}
+                <span className="text-sm text-muted-foreground">Risk level</span>
+                <Badge variant={toHeat(prediction.risk_level)} className="capitalize">
+                  {prediction.risk_level}
                 </Badge>
               </div>
-              
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Risk Score</span>
-                <span className="text-2xl font-bold">{prediction.risk_score.toFixed(1)}</span>
-              </div>
 
-              <div className="relative h-2 bg-muted-foreground/20 rounded-full overflow-hidden">
-                <div
-                  className={`h-full transition-all ${
-                    prediction.risk_score > 70
-                      ? 'bg-destructive'
-                      : prediction.risk_score > 40
-                      ? 'bg-warning'
-                      : 'bg-success'
-                  }`}
-                  style={{ width: `${prediction.risk_score}%` }}
-                />
+              <div>
+                <p className="text-sm text-muted-foreground">Risk score</p>
+                <p className={`mt-1 text-3xl font-medium tabular-nums ${HEAT_TEXT[heatFromScore(prediction.risk_score)]}`}>
+                  {prediction.risk_score.toFixed(1)}
+                </p>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary">
+                  <div
+                    className={`h-full transition-[width] duration-300 ease-out ${HEAT_BG[heatFromScore(prediction.risk_score)]}`}
+                    style={{ width: `${prediction.risk_score}%` }}
+                  />
+                </div>
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Confidence</span>
-                <Badge variant="outline">{prediction.confidence}%</Badge>
+                <span className="text-sm text-muted-foreground">Confidence</span>
+                <span className="font-mono text-sm tabular-nums">{prediction.confidence}%</span>
               </div>
             </div>
 
-            <div className="space-y-2">
-              <h4 className="text-sm font-semibold flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4" />
-                Contributing Factors
-              </h4>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="p-2 bg-muted rounded">
-                  <div className="text-xs text-muted-foreground">Wastewater Trend</div>
-                  <div className="text-sm font-medium capitalize">
+            <div className="space-y-3 border-t pt-6">
+              <h4 className="text-sm font-medium">Contributing factors</h4>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <div className="text-xs text-faint">Wastewater trend</div>
+                  <div className="text-sm capitalize">
                     {prediction.factors.wastewater_trend}
                   </div>
                 </div>
-                <div className="p-2 bg-muted rounded">
-                  <div className="text-xs text-muted-foreground">Pharmacy Trend</div>
-                  <div className="text-sm font-medium capitalize">
+                <div className="space-y-1">
+                  <div className="text-xs text-faint">Pharmacy trend</div>
+                  <div className="text-sm capitalize">
                     {prediction.factors.pharmacy_trend}
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="text-xs text-muted-foreground">
-              Last updated: {new Date(prediction.timestamp).toLocaleString()}
+            <div className="font-mono text-xs text-faint">
+              Last updated {new Date(prediction.timestamp).toLocaleString()}
             </div>
           </div>
         )}
 
         {!prediction && !error && !isLoading && (
-          <div className="text-center py-8 text-muted-foreground">
-            <Play className="h-8 w-8 mx-auto mb-2 opacity-50" />
-            <p className="text-sm">Click "Run Prediction" to analyze Kafka data</p>
+          <div className="py-8 text-center text-sm text-muted-foreground">
+            Click "Run prediction" to analyze Kafka data
           </div>
         )}
       </CardContent>
     </Card>
   );
 };
-

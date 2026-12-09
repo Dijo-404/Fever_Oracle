@@ -1,11 +1,10 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Activity, LogIn, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Activity, LogIn, AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 const Login = () => {
@@ -21,7 +20,7 @@ const Login = () => {
   // Check for registration success message
   useEffect(() => {
     if (searchParams.get('registered') === 'true') {
-      setSuccess("Registration successful! Please log in.");
+      setSuccess("Account created. Sign in to continue");
     }
   }, [searchParams]);
 
@@ -48,13 +47,13 @@ const Login = () => {
 
     // Validation
     if (!email.trim() || !password.trim()) {
-      setError("Please enter both email and password");
+      setError("Enter your email and password");
       setIsLoading(false);
       return;
     }
 
     if (!email.includes("@")) {
-      setError("Please enter a valid email address");
+      setError("Enter a valid email address");
       setIsLoading(false);
       return;
     }
@@ -75,7 +74,7 @@ const Login = () => {
         navigate(route);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Invalid email or password. Please try again.");
+      setError(err instanceof Error ? err.message : "Email or password is incorrect");
       setPassword(""); // Clear password field
     } finally {
       setIsLoading(false);
@@ -83,31 +82,29 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md shadow-lg">
-        <CardHeader className="space-y-1 text-center">
-          <div className="flex justify-center mb-4">
-            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
-              <Activity className="h-8 w-8 text-primary" />
-            </div>
-          </div>
-          <CardTitle className="text-2xl font-bold">FEVER ORACLE</CardTitle>
-          <CardDescription>
-            Enter your credentials to access the platform
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="flex min-h-screen flex-col bg-background">
+      <header className="mx-auto flex h-14 w-full max-w-[1280px] items-center px-6 lg:px-8">
+        <Link to="/" className="flex items-center gap-2 text-foreground">
+          <Activity className="h-4 w-4" strokeWidth={1.75} />
+          <span className="text-sm font-medium">Fever Oracle</span>
+        </Link>
+      </header>
+      <main className="flex flex-1 items-center justify-center px-4 pb-16">
+        <div className="rise w-full max-w-sm">
+          <h1 className="text-2xl font-medium text-foreground">Sign in</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Doctors, pharma teams and patients use the same sign-in</p>
+
+          <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
             {error && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
+              <Alert variant="destructive" className="border-heat-high/30 bg-heat-high/10 text-heat-high">
+                <AlertCircle className="h-4 w-4" strokeWidth={1.5} />
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
 
             {success && (
-              <Alert>
-                <CheckCircle2 className="h-4 w-4" />
+              <Alert className="border-success/30 bg-success/10 text-success">
+                <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />
                 <AlertDescription>{success}</AlertDescription>
               </Alert>
             )}
@@ -117,7 +114,7 @@ const Login = () => {
               <Input
                 id="email"
                 type="email"
-                placeholder="Enter your email"
+                placeholder="name@hospital.in"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={isLoading}
@@ -132,7 +129,6 @@ const Login = () => {
               <Input
                 id="password"
                 type="password"
-                placeholder="Enter your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={isLoading}
@@ -142,51 +138,48 @@ const Login = () => {
               />
             </div>
 
-            <Button
-              type="submit"
-              className="w-full h-11"
-              disabled={isLoading}
-            >
+            <Button type="submit" className="h-11 w-full" disabled={isLoading}>
               {isLoading ? (
                 <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                  Signing in...
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                  Signing in
                 </>
               ) : (
                 <>
-                  <LogIn className="mr-2 h-4 w-4" />
-                  Sign In
+                  <LogIn className="h-4 w-4" strokeWidth={1.5} />
+                  Sign in
                 </>
               )}
             </Button>
-
-            <div className="text-center text-sm text-muted-foreground">
-              Don't have an account?{" "}
-              <Link to="/register" className="text-primary hover:underline">
-                Create account
-              </Link>
-            </div>
-
-            {/* Legacy login for demo (remove in production) */}
-            <div className="pt-4 border-t">
-              <p className="text-xs text-muted-foreground text-center mb-2">
-                Demo: Use dijo-10101 / 12345678 for quick access
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full h-9 text-xs"
-                onClick={() => {
-                  setEmail("dijo-10101@demo.com");
-                  setPassword("12345678");
-                }}
-              >
-                Fill Demo Credentials
-              </Button>
-            </div>
           </form>
-        </CardContent>
-      </Card>
+
+          <p className="mt-6 text-sm text-muted-foreground">
+            New here?{" "}
+            <Link to="/register" className="rounded-sm text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground">
+              Create an account
+            </Link>
+          </p>
+
+          {/* Demo access for reviewers */}
+          <div className="mt-10 flex items-center justify-between gap-4 rounded-lg border bg-card px-4 py-3">
+            <p className="text-xs text-muted-foreground">
+              Demo patient
+              <span className="mt-0.5 block font-mono text-faint">dijo-10101 / 12345678</span>
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setEmail("dijo-10101@demo.com");
+                setPassword("12345678");
+              }}
+            >
+              Fill in
+            </Button>
+          </div>
+        </div>
+      </main>
     </div>
   );
 };

@@ -1,7 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { AlertCircle } from "lucide-react";
 
 interface Props {
   children: ReactNode;
@@ -56,32 +55,29 @@ class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="min-h-screen flex items-center justify-center bg-background p-4">
-          <Card className="w-full max-w-md shadow-lg">
+        <div className="flex min-h-screen items-center justify-center bg-background p-6">
+          <Card className="w-full max-w-md">
             <CardHeader>
-              <div className="flex items-center gap-2">
-                <AlertCircle className="h-5 w-5 text-destructive" />
-                <CardTitle>Something went wrong</CardTitle>
-              </div>
+              <CardTitle>Something went wrong</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                An unexpected error occurred. Please try refreshing the page.
+                An unexpected error occurred. Try refreshing the page.
               </p>
               {this.state.error && (
                 <details className="text-xs text-muted-foreground">
-                  <summary className="cursor-pointer mb-2">Error details</summary>
-                  <pre className="bg-muted p-2 rounded overflow-auto max-h-40">
+                  <summary className="mb-2 cursor-pointer">Error details</summary>
+                  <pre className="max-h-40 overflow-auto rounded-sm bg-muted p-3 font-mono">
                     {this.state.error.toString()}
                   </pre>
                 </details>
               )}
               <div className="flex gap-2">
                 <Button onClick={this.handleReset} variant="outline">
-                  Try Again
+                  Try again
                 </Button>
                 <Button onClick={() => window.location.reload()}>
-                  Refresh Page
+                  Refresh page
                 </Button>
               </div>
             </CardContent>

@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Chatbot from "@/components/Chatbot";
 import OutbreakMap from "@/components/OutbreakMap";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Info, Map, MessageSquare, AlertCircle } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiClient } from "@/lib/api";
 
 const PatientPortal = () => {
@@ -34,90 +34,76 @@ const PatientPortal = () => {
   }, []);
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Patient Portal</h1>
-        <p className="text-muted-foreground mt-2">
+    <div className="rise container mx-auto space-y-8 px-6 py-8 lg:px-8">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-medium">Patient portal</h1>
+        <p className="text-sm text-muted-foreground">
           Report symptoms, check local outbreaks, and get personalized health information
         </p>
       </div>
 
       {localAlerts.length > 0 && (
-        <Alert>
-          <AlertCircle className="h-4 w-4" />
+        <Alert className="bg-card">
           <AlertDescription>
-            <strong>Local Alerts:</strong> {localAlerts.map(a => a.message).join(" | ")}
+            <span className="font-medium">Local alerts</span>
+            <span className="ml-2 text-muted-foreground">{localAlerts.map(a => a.message).join(" | ")}</span>
           </AlertDescription>
         </Alert>
       )}
 
-      <Tabs defaultValue="chatbot" className="space-y-4">
+      <Tabs defaultValue="chatbot" className="space-y-6">
         <TabsList>
-          <TabsTrigger value="chatbot">
-            <MessageSquare className="h-4 w-4 mr-2" />
-            Symptom Checker
-          </TabsTrigger>
-          <TabsTrigger value="map">
-            <Map className="h-4 w-4 mr-2" />
-            Outbreak Map
-          </TabsTrigger>
-          <TabsTrigger value="info">
-            <Info className="h-4 w-4 mr-2" />
-            Health Information
-          </TabsTrigger>
+          <TabsTrigger value="chatbot">Symptom checker</TabsTrigger>
+          <TabsTrigger value="map">Outbreak map</TabsTrigger>
+          <TabsTrigger value="info">Health information</TabsTrigger>
         </TabsList>
 
         <TabsContent value="chatbot" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Symptom Checker Chatbot</CardTitle>
-              <CardDescription>
-                Answer a few questions about your symptoms to get a preliminary assessment
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Chatbot onComplete={handleChatbotComplete} />
-            </CardContent>
-          </Card>
+          <div className="space-y-1">
+            <h2 className="text-base font-medium">Symptom checker chatbot</h2>
+            <p className="text-sm text-muted-foreground">
+              Answer a few questions about your symptoms to get a preliminary assessment
+            </p>
+          </div>
+          <Chatbot onComplete={handleChatbotComplete} />
         </TabsContent>
 
         <TabsContent value="map" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Local Outbreak Map</CardTitle>
-              <CardDescription>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-1">
+              <h2 className="text-base font-medium">Local outbreak map</h2>
+              <p className="text-sm text-muted-foreground">
                 View fever outbreak cases in your region
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="mb-4">
-                <label className="text-sm font-medium mb-2 block">Filter by Fever Type:</label>
-                <select
-                  value={selectedFeverType}
-                  onChange={(e) => setSelectedFeverType(e.target.value)}
-                  className="w-full p-2 border rounded-md"
-                >
-                  <option value="all">All Types</option>
-                  <option value="Dengue">Dengue</option>
-                  <option value="Malaria">Malaria</option>
-                  <option value="Typhoid">Typhoid</option>
-                  <option value="Viral Fever">Viral Fever</option>
-                  <option value="COVID-19">COVID-19</option>
-                </select>
-              </div>
-              <OutbreakMap selectedFeverType={selectedFeverType === "all" ? undefined : selectedFeverType} />
-            </CardContent>
-          </Card>
+              </p>
+            </div>
+            <div className="w-full space-y-1.5 sm:w-48">
+              <label htmlFor="fever-type" className="text-xs text-faint">Fever type</label>
+              <Select value={selectedFeverType} onValueChange={setSelectedFeverType}>
+                <SelectTrigger id="fever-type" className="h-9 bg-card">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All types</SelectItem>
+                  <SelectItem value="Dengue">Dengue</SelectItem>
+                  <SelectItem value="Malaria">Malaria</SelectItem>
+                  <SelectItem value="Typhoid">Typhoid</SelectItem>
+                  <SelectItem value="Viral Fever">Viral Fever</SelectItem>
+                  <SelectItem value="COVID-19">COVID-19</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <OutbreakMap selectedFeverType={selectedFeverType === "all" ? undefined : selectedFeverType} />
         </TabsContent>
 
         <TabsContent value="info" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle>Prevention Tips</CardTitle>
+                <CardTitle>Prevention tips</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <ul className="list-disc list-inside space-y-1 text-sm">
+              <CardContent>
+                <ul className="list-disc space-y-2 pl-4 text-sm text-muted-foreground marker:text-faint">
                   <li>Wash hands frequently with soap and water</li>
                   <li>Use mosquito repellent and nets</li>
                   <li>Drink plenty of fluids</li>
@@ -129,10 +115,10 @@ const PatientPortal = () => {
 
             <Card>
               <CardHeader>
-                <CardTitle>When to See a Doctor</CardTitle>
+                <CardTitle>When to see a doctor</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <ul className="list-disc list-inside space-y-1 text-sm">
+              <CardContent>
+                <ul className="list-disc space-y-2 pl-4 text-sm text-muted-foreground marker:text-faint">
                   <li>Fever above 39°C (102°F)</li>
                   <li>Difficulty breathing</li>
                   <li>Severe headache or body aches</li>
@@ -149,5 +135,3 @@ const PatientPortal = () => {
 };
 
 export default PatientPortal;
-
-

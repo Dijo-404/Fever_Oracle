@@ -1,11 +1,10 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import OutbreakMap from "@/components/OutbreakMap";
+import StatCard from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Package, TrendingUp, AlertTriangle, Map } from "lucide-react";
-import { apiClient } from "@/lib/api";
+import { toHeat } from "@/lib/heat";
 import { Loader2 } from "lucide-react";
 
 const PharmaDashboard = () => {
@@ -58,193 +57,138 @@ const PharmaDashboard = () => {
     return Math.floor(baseStock * riskMultiplier * (hotspot.cases / 100));
   };
 
-  const getRiskColor = (risk: string) => {
-    switch (risk) {
-      case "High":
-        return "destructive";
-      case "Medium":
-        return "default";
-      default:
-        return "secondary";
-    }
-  };
-
   if (loading) {
     return (
-      <div className="container mx-auto p-6 flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="container mx-auto flex min-h-screen items-center justify-center px-6 lg:px-8">
+        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Pharma Supply Chain Dashboard</h1>
-        <p className="text-muted-foreground mt-2">
+    <div className="rise container mx-auto space-y-8 px-6 py-8 lg:px-8">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-medium">Pharma supply chain dashboard</h1>
+        <p className="text-sm text-muted-foreground">
           Monitor outbreak hotspots and forecast medication demand for proactive supply management
         </p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Hotspots</CardTitle>
-            <Map className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{hotspots.length}</div>
-            <p className="text-xs text-muted-foreground">Regions at risk</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">High Risk Areas</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {hotspots.filter(h => h.predicted_risk === "High").length}
-            </div>
-            <p className="text-xs text-muted-foreground">Require immediate action</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Forecast Demand</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {demandForecast.reduce((sum, f) => sum + f.recommendedStock, 0).toLocaleString()}
-            </div>
-            <p className="text-xs text-muted-foreground">Units recommended</p>
-          </CardContent>
-        </Card>
+        <StatCard label="Active hotspots" value={hotspots.length} context="Regions at risk" />
+        <StatCard
+          label="High risk areas"
+          value={hotspots.filter(h => h.predicted_risk === "High").length}
+          context="Require immediate action"
+        />
+        <StatCard
+          label="Total forecast demand"
+          value={demandForecast.reduce((sum, f) => sum + f.recommendedStock, 0).toLocaleString()}
+          context="Units recommended"
+        />
       </div>
 
-      <Tabs defaultValue="forecast" className="space-y-4">
+      <Tabs defaultValue="forecast" className="space-y-6">
         <TabsList>
-          <TabsTrigger value="forecast">
-            <TrendingUp className="h-4 w-4 mr-2" />
-            Demand Forecast
-          </TabsTrigger>
-          <TabsTrigger value="map">
-            <Map className="h-4 w-4 mr-2" />
-            Hotspot Map
-          </TabsTrigger>
-          <TabsTrigger value="inventory">
-            <Package className="h-4 w-4 mr-2" />
-            Inventory Status
-          </TabsTrigger>
+          <TabsTrigger value="forecast">Demand forecast</TabsTrigger>
+          <TabsTrigger value="map">Hotspot map</TabsTrigger>
+          <TabsTrigger value="inventory">Inventory status</TabsTrigger>
         </TabsList>
 
         <TabsContent value="forecast" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Medication Demand Forecast</CardTitle>
-              <CardDescription>
-                Recommended stock levels based on predicted outbreaks
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
+          <div className="space-y-1">
+            <h2 className="text-base font-medium">Medication demand forecast</h2>
+            <p className="text-sm text-muted-foreground">
+              Recommended stock levels based on predicted outbreaks
+            </p>
+          </div>
+          <div className="rounded-lg border bg-card">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Region</TableHead>
+                  <TableHead>Risk level</TableHead>
+                  <TableHead>Lead time (days)</TableHead>
+                  <TableHead>Predicted cases</TableHead>
+                  <TableHead>Recommended stock</TableHead>
+                  <TableHead>Current stock</TableHead>
+                  <TableHead>Gap</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {demandForecast.length === 0 ? (
                   <TableRow>
-                    <TableHead>Region</TableHead>
-                    <TableHead>Risk Level</TableHead>
-                    <TableHead>Lead Time (Days)</TableHead>
-                    <TableHead>Predicted Cases</TableHead>
-                    <TableHead>Recommended Stock</TableHead>
-                    <TableHead>Current Stock</TableHead>
-                    <TableHead>Gap</TableHead>
+                    <TableCell colSpan={7} className="text-center text-muted-foreground">
+                      No forecast data available
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {demandForecast.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={7} className="text-center text-muted-foreground">
-                        No forecast data available
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    demandForecast.map((forecast, idx) => {
-                      const gap = forecast.recommendedStock - forecast.currentStock;
-                      return (
-                        <TableRow key={idx}>
-                          <TableCell className="font-medium">{forecast.region}</TableCell>
-                          <TableCell>
-                            <Badge variant={getRiskColor(forecast.risk)}>
-                              {forecast.risk}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>{forecast.leadTime}</TableCell>
-                          <TableCell>{forecast.cases}</TableCell>
-                          <TableCell>{forecast.recommendedStock.toLocaleString()}</TableCell>
-                          <TableCell>{forecast.currentStock.toLocaleString()}</TableCell>
-                          <TableCell>
-                            <span className={gap > 0 ? "text-red-600 font-semibold" : "text-green-600"}>
-                              {gap > 0 ? `+${gap.toLocaleString()}` : gap.toLocaleString()}
-                            </span>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  )}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+                ) : (
+                  demandForecast.map((forecast, idx) => {
+                    const gap = forecast.recommendedStock - forecast.currentStock;
+                    return (
+                      <TableRow key={idx}>
+                        <TableCell className="font-medium">{forecast.region}</TableCell>
+                        <TableCell>
+                          <Badge variant={toHeat(forecast.risk)} className="capitalize">
+                            {forecast.risk}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="font-mono tabular-nums">{forecast.leadTime}</TableCell>
+                        <TableCell className="font-mono tabular-nums">{forecast.cases}</TableCell>
+                        <TableCell className="font-mono tabular-nums">{forecast.recommendedStock.toLocaleString()}</TableCell>
+                        <TableCell className="font-mono tabular-nums">{forecast.currentStock.toLocaleString()}</TableCell>
+                        <TableCell>
+                          <span className={`font-mono tabular-nums ${gap > 0 ? "text-heat-high" : "text-success"}`}>
+                            {gap > 0 ? `+${gap.toLocaleString()}` : gap.toLocaleString()}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </TabsContent>
 
         <TabsContent value="map" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Outbreak Hotspots Map</CardTitle>
-              <CardDescription>
-                Visual representation of predicted outbreak hotspots
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <OutbreakMap height="700px" />
-            </CardContent>
-          </Card>
+          <div className="space-y-1">
+            <h2 className="text-base font-medium">Outbreak hotspots map</h2>
+            <p className="text-sm text-muted-foreground">
+              Visual representation of predicted outbreak hotspots
+            </p>
+          </div>
+          <OutbreakMap height="700px" />
         </TabsContent>
 
         <TabsContent value="inventory" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Inventory Status</CardTitle>
-              <CardDescription>
-                Current medication inventory by region
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {demandForecast.map((forecast, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-4 border rounded-lg">
-                    <div>
-                      <div className="font-semibold">{forecast.region}</div>
-                      <div className="text-sm text-muted-foreground">
-                        Current: {forecast.currentStock.toLocaleString()} units
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-sm text-muted-foreground">Recommended</div>
-                      <div className="font-semibold">{forecast.recommendedStock.toLocaleString()} units</div>
-                      {forecast.recommendedStock > forecast.currentStock && (
-                        <Badge variant="destructive" className="mt-1">
-                          Low Stock
-                        </Badge>
-                      )}
-                    </div>
+          <div className="space-y-1">
+            <h2 className="text-base font-medium">Inventory status</h2>
+            <p className="text-sm text-muted-foreground">
+              Current medication inventory by region
+            </p>
+          </div>
+          <div className="divide-y rounded-lg border bg-card">
+            {demandForecast.map((forecast, idx) => (
+              <div key={idx} className="flex items-center justify-between gap-4 p-5">
+                <div className="space-y-1">
+                  <div className="text-sm font-medium">{forecast.region}</div>
+                  <div className="text-xs text-faint">
+                    Current <span className="font-mono tabular-nums text-muted-foreground">{forecast.currentStock.toLocaleString()}</span> units
                   </div>
-                ))}
+                </div>
+                <div className="space-y-1 text-right">
+                  <div className="text-xs text-faint">Recommended</div>
+                  <div className="text-sm">
+                    <span className="font-mono tabular-nums">{forecast.recommendedStock.toLocaleString()}</span> units
+                  </div>
+                  {forecast.recommendedStock > forecast.currentStock && (
+                    <Badge variant="high">Low stock</Badge>
+                  )}
+                </div>
               </div>
-            </CardContent>
-          </Card>
+            ))}
+          </div>
         </TabsContent>
       </Tabs>
     </div>
@@ -252,5 +196,3 @@ const PharmaDashboard = () => {
 };
 
 export default PharmaDashboard;
-
-

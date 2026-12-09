@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Activity, UserPlus, AlertCircle } from "lucide-react";
+import { Activity, UserPlus, AlertCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 const Register = () => {
@@ -45,7 +44,7 @@ const Register = () => {
     }
 
     if (!formData.email.includes("@")) {
-      setError("Please enter a valid email address");
+      setError("Enter a valid email address");
       return;
     }
 
@@ -64,155 +63,164 @@ const Register = () => {
       // Redirect to login with success message
       navigate("/login?registered=true");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed. Please try again.");
+      setError(err instanceof Error ? err.message : "Could not create the account. Try again");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md shadow-lg">
-        <CardHeader className="space-y-1 text-center">
-          <div className="flex justify-center mb-4">
-            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
-              <Activity className="h-8 w-8 text-primary" />
-            </div>
-          </div>
-          <CardTitle className="text-2xl font-bold">Create Account</CardTitle>
-          <CardDescription>
-            Register for Fever Oracle platform
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="flex min-h-screen flex-col bg-background">
+      <header className="mx-auto flex h-14 w-full max-w-[1280px] items-center px-6 lg:px-8">
+        <Link to="/" className="flex items-center gap-2 text-foreground">
+          <Activity className="h-4 w-4" strokeWidth={1.75} />
+          <span className="text-sm font-medium">Fever Oracle</span>
+        </Link>
+      </header>
+      <main className="flex flex-1 justify-center px-4 py-10">
+        <div className="rise w-full max-w-md">
+          <h1 className="text-2xl font-medium text-foreground">Create an account</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Pick your role to get the matching dashboard</p>
+
+          <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
             {error && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
+              <Alert variant="destructive" className="border-heat-high/30 bg-heat-high/10 text-heat-high">
+                <AlertCircle className="h-4 w-4" strokeWidth={1.5} />
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="role">I am a</Label>
-              <Select
-                value={formData.role}
-                onValueChange={(value) => setFormData({ ...formData, role: value })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select your role" />
+              <Label htmlFor="role">Role</Label>
+              <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
+                <SelectTrigger id="role" className="h-11">
+                  <SelectValue placeholder="Choose a role" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="patient">Patient / General User</SelectItem>
-                  <SelectItem value="doctor">Doctor / Healthcare Provider</SelectItem>
-                  <SelectItem value="pharma">Pharma Representative</SelectItem>
+                  <SelectItem value="patient">Patient</SelectItem>
+                  <SelectItem value="doctor">Doctor or healthcare provider</SelectItem>
+                  <SelectItem value="pharma">Pharma team</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="fullName">Full Name</Label>
+              <Label htmlFor="fullName">Full name</Label>
               <Input
                 id="fullName"
                 type="text"
-                placeholder="Enter your full name"
+                placeholder="Asha Menon"
                 value={formData.fullName}
                 onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                 disabled={isLoading}
+                autoComplete="name"
+                className="h-11"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email *</Label>
+              <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="Enter your email"
+                placeholder="name@hospital.in"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 disabled={isLoading}
+                autoComplete="email"
+                className="h-11"
                 required
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone (Optional)</Label>
-              <Input
-                id="phone"
-                type="tel"
-                placeholder="Enter your phone number"
-                value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                disabled={isLoading}
-              />
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="phone">
+                  Phone <span className="text-faint">optional</span>
+                </Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  placeholder="+91 98765 43210"
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  disabled={isLoading}
+                  autoComplete="tel"
+                  className="h-11"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="location">
+                  City or region <span className="text-faint">optional</span>
+                </Label>
+                <Input
+                  id="location"
+                  type="text"
+                  placeholder="Pune"
+                  value={formData.location}
+                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                  disabled={isLoading}
+                  className="h-11"
+                />
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="location">Location (Optional)</Label>
-              <Input
-                id="location"
-                type="text"
-                placeholder="City or Region"
-                value={formData.location}
-                onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                disabled={isLoading}
-              />
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="8 characters or more"
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  disabled={isLoading}
+                  autoComplete="new-password"
+                  className="h-11"
+                  required
+                  minLength={8}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm password</Label>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  value={formData.confirmPassword}
+                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                  disabled={isLoading}
+                  autoComplete="new-password"
+                  className="h-11"
+                  required
+                />
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Password *</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="At least 8 characters"
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                disabled={isLoading}
-                required
-                minLength={8}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm Password *</Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                placeholder="Confirm your password"
-                value={formData.confirmPassword}
-                onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                disabled={isLoading}
-                required
-              />
-            </div>
-
-            <Button
-              type="submit"
-              className="w-full h-11"
-              disabled={isLoading}
-            >
+            <Button type="submit" className="h-11 w-full" disabled={isLoading}>
               {isLoading ? (
                 <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                  Creating account...
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                  Creating account
                 </>
               ) : (
                 <>
-                  <UserPlus className="mr-2 h-4 w-4" />
-                  Create Account
+                  <UserPlus className="h-4 w-4" strokeWidth={1.5} />
+                  Create account
                 </>
               )}
             </Button>
-
-            <div className="text-center text-sm text-muted-foreground">
-              Already have an account?{" "}
-              <Link to="/login" className="text-primary hover:underline">
-                Sign in
-              </Link>
-            </div>
           </form>
-        </CardContent>
-      </Card>
+
+          <p className="mt-6 text-sm text-muted-foreground">
+            Already have an account?{" "}
+            <Link to="/login" className="rounded-sm text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground">
+              Sign in
+            </Link>
+          </p>
+        </div>
+      </main>
     </div>
   );
 };

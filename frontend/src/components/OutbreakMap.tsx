@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { INDIA_REGIONS, INDIA_CENTER, RegionCoordinates } from "@/lib/indiaRegions";
+import { INDIA_REGIONS, INDIA_CENTER } from "@/lib/indiaRegions";
+import { HEAT_BG, heatHex, toHeat } from "@/lib/heat";
 import { apiClient } from "@/lib/api";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
@@ -37,31 +37,6 @@ const MapController = ({ center }: { center: [number, number] }) => {
     map.setView(center, map.getZoom());
   }, [center, map]);
   return null;
-};
-
-const getMarkerColor = (riskLevel: string): string => {
-  switch (riskLevel) {
-    case "high":
-      return "#ef4444"; // red
-    case "medium":
-      return "#f59e0b"; // amber
-    case "low":
-      return "#10b981"; // green
-    default:
-      return "#6b7280"; // gray
-  }
-};
-
-const getFeverTypeColor = (feverType?: string): string => {
-  const colors: Record<string, string> = {
-    Dengue: "#FF0000",
-    Malaria: "#0000FF",
-    Typhoid: "#00FF00",
-    "Viral Fever": "#FFA500",
-    "COVID-19": "#800080",
-    Other: "#808080",
-  };
-  return colors[feverType || "Other"] || "#808080";
 };
 
 export const OutbreakMap = ({ selectedFeverType, onRegionClick, height = "600px" }: OutbreakMapProps) => {
@@ -146,141 +121,120 @@ export const OutbreakMap = ({ selectedFeverType, onRegionClick, height = "600px"
 
   if (loading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Outbreak Map</CardTitle>
-          <CardDescription>Loading map data...</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center justify-center" style={{ height }}>
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </CardContent>
-      </Card>
+      <div
+        className="flex items-center justify-center gap-2 rounded-lg border bg-card text-sm text-muted-foreground"
+        style={{ height }}
+      >
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Loading map data
+      </div>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Outbreak Map</CardTitle>
-        <CardDescription>Interactive map showing fever outbreak cases by region</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {error && (
-          <Alert className="mb-4">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-        
-        <div style={{ height, width: "100%" }} className="rounded-lg overflow-hidden border">
-          <MapContainer
-            center={INDIA_CENTER}
-            zoom={5}
-            style={{ height: "100%", width: "100%" }}
-            scrollWheelZoom={true}
-          >
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
-            
-            {cases.map((outbreakCase) => {
-              const regionCoords = INDIA_REGIONS.find(r => r.name === outbreakCase.region);
-              if (!regionCoords) return null;
-              
-              const [lat, lng] = [regionCoords.latitude, regionCoords.longitude];
-              const color = selectedFeverType 
-                ? getFeverTypeColor(outbreakCase.fever_type)
-                : getMarkerColor(outbreakCase.risk_level);
-              
-              // Circle radius based on case count
-              const radius = Math.max(20000, Math.min(200000, outbreakCase.case_count * 1000));
-              
-              return (
-                <div key={outbreakCase.region}>
-                  <Circle
-                    center={[lat, lng]}
-                    radius={radius}
-                    pathOptions={{
-                      color,
-                      fillColor: color,
-                      fillOpacity: 0.3,
-                    }}
-                  />
-                  <Marker
-                    position={[lat, lng]}
-                    icon={L.divIcon({
-                      className: "custom-marker",
-                      html: `<div style="background-color: ${color}; width: 20px; height: 20px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"></div>`,
-                      iconSize: [20, 20],
-                    })}
-                    eventHandlers={{
-                      click: () => {
-                        if (onRegionClick) {
-                          onRegionClick(outbreakCase.region);
-                        }
-                      },
-                    }}
-                  >
-                    <Popup>
-                      <div className="p-2">
-                        <h3 className="font-bold text-lg mb-2">{outbreakCase.region}</h3>
-                        <div className="space-y-1">
-                          <div>
-                            <span className="font-semibold">Cases: </span>
-                            <span>{outbreakCase.case_count}</span>
-                          </div>
-                          <div>
-                            <span className="font-semibold">Risk Level: </span>
-                            <Badge
-                              variant={
-                                outbreakCase.risk_level === "high"
-                                  ? "destructive"
-                                  : outbreakCase.risk_level === "medium"
-                                  ? "default"
-                                  : "secondary"
-                              }
-                            >
-                              {outbreakCase.risk_level.toUpperCase()}
-                            </Badge>
-                          </div>
-                          {outbreakCase.trend && (
-                            <div>
-                              <span className="font-semibold">Trend: </span>
-                              <span className="capitalize">{outbreakCase.trend}</span>
-                            </div>
-                          )}
-                          {outbreakCase.fever_type && (
-                            <div>
-                              <span className="font-semibold">Fever Type: </span>
-                              <span>{outbreakCase.fever_type}</span>
-                            </div>
-                          )}
+    <div className="space-y-3">
+      {error && (
+        <Alert>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <div style={{ height, width: "100%" }} className="overflow-hidden rounded-lg border">
+        <MapContainer
+          center={INDIA_CENTER}
+          zoom={5}
+          style={{ height: "100%", width: "100%" }}
+          scrollWheelZoom={true}
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+
+          {cases.map((outbreakCase) => {
+            const regionCoords = INDIA_REGIONS.find(r => r.name === outbreakCase.region);
+            if (!regionCoords) return null;
+
+            const [lat, lng] = [regionCoords.latitude, regionCoords.longitude];
+            const color = heatHex(outbreakCase.risk_level);
+
+            // Circle radius based on case count
+            const radius = Math.max(20000, Math.min(200000, outbreakCase.case_count * 1000));
+
+            return (
+              <Fragment key={outbreakCase.region}>
+                <Circle
+                  center={[lat, lng]}
+                  radius={radius}
+                  pathOptions={{
+                    color,
+                    weight: 1.5,
+                    fillColor: color,
+                    fillOpacity: 0.35,
+                  }}
+                />
+                <Marker
+                  position={[lat, lng]}
+                  icon={L.divIcon({
+                    className: "custom-marker",
+                    html: `<div style="background-color: ${color}; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #08090a;"></div>`,
+                    iconSize: [10, 10],
+                  })}
+                  eventHandlers={{
+                    click: () => {
+                      if (onRegionClick) {
+                        onRegionClick(outbreakCase.region);
+                      }
+                    },
+                  }}
+                >
+                  <Popup>
+                    <div className="min-w-[10rem] space-y-2 p-1">
+                      <h3 className="text-base font-medium">{outbreakCase.region}</h3>
+                      <dl className="space-y-1 text-sm">
+                        <div className="flex items-center justify-between gap-4">
+                          <dt className="text-muted-foreground">Cases</dt>
+                          <dd className="font-mono tabular-nums">{outbreakCase.case_count}</dd>
                         </div>
-                      </div>
-                    </Popup>
-                  </Marker>
-                </div>
-              );
-            })}
-          </MapContainer>
-        </div>
-        
-        <div className="mt-4 flex flex-wrap gap-4 text-sm">
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded-full bg-red-500"></div>
-            <span>High Risk</span>
+                        <div className="flex items-center justify-between gap-4">
+                          <dt className="text-muted-foreground">Risk level</dt>
+                          <dd>
+                            <Badge variant={toHeat(outbreakCase.risk_level)} className="capitalize">
+                              {outbreakCase.risk_level}
+                            </Badge>
+                          </dd>
+                        </div>
+                        {outbreakCase.trend && (
+                          <div className="flex items-center justify-between gap-4">
+                            <dt className="text-muted-foreground">Trend</dt>
+                            <dd className="capitalize">{outbreakCase.trend}</dd>
+                          </div>
+                        )}
+                        {outbreakCase.fever_type && (
+                          <div className="flex items-center justify-between gap-4">
+                            <dt className="text-muted-foreground">Fever type</dt>
+                            <dd>{outbreakCase.fever_type}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    </div>
+                  </Popup>
+                </Marker>
+              </Fragment>
+            );
+          })}
+        </MapContainer>
+      </div>
+
+      <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+        {(["high", "medium", "low"] as const).map((level) => (
+          <div key={level} className="flex items-center gap-2">
+            <span className={`h-2 w-2 rounded-full ${HEAT_BG[level]}`} />
+            <span className="capitalize">{level} risk</span>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded-full bg-amber-500"></div>
-            <span>Medium Risk</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded-full bg-green-500"></div>
-            <span>Low Risk</span>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+        ))}
+      </div>
+    </div>
   );
 };
 
