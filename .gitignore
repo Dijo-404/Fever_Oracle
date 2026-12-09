@@ -46,3 +46,6 @@ Thumbs.db
 
 # Firebase
 .firebase/
+
+# Vercel
+.vercel
