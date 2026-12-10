@@ -23,31 +23,31 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+// Saved session from localStorage, or null if missing or malformed
+const readStoredAuth = (): { token: string; user: User } | null => {
+  try {
+    const authData = JSON.parse(localStorage.getItem("fever_oracle_auth") || "null");
+    return authData?.token && authData?.user ? authData : null;
+  } catch {
+    localStorage.removeItem("fever_oracle_auth");
+    return null;
+  }
+};
 
-  // Check if user is already logged in (from localStorage)
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  // Restore the session synchronously, so route guards see it on the first render after a reload
+  const [isAuthenticated, setIsAuthenticated] = useState(() => readStoredAuth() !== null);
+  const [user, setUser] = useState<User | null>(() => readStoredAuth()?.user ?? null);
+  const [token, setToken] = useState<string | null>(() => readStoredAuth()?.token ?? null);
+
+  // Verify a restored token is still valid
   useEffect(() => {
-    const storedAuth = localStorage.getItem("fever_oracle_auth");
+    const storedAuth = readStoredAuth();
     if (storedAuth) {
-      try {
-        const authData = JSON.parse(storedAuth);
-        if (authData.token && authData.user) {
-          setToken(authData.token);
-          setUser(authData.user);
-          setIsAuthenticated(true);
-          
-          // Verify token is still valid by fetching user info
-          fetchCurrentUser(authData.token).catch(() => {
-            // Token invalid, clear auth
-            logout();
-          });
-        }
-      } catch (error) {
-        localStorage.removeItem("fever_oracle_auth");
-      }
+      fetchCurrentUser(storedAuth.token).catch(() => {
+        // Token invalid, clear auth
+        logout();
+      });
     }
   }, []);
 

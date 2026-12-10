@@ -382,6 +382,20 @@ def login():
 @require_auth
 def get_current_user():
     """Get current authenticated user info"""
+    # Demo accounts have no database row (their id is not a UUID), so answer from the signed token
+    if str(g.current_user_id).startswith('demo-'):
+        return jsonify({
+            "user": {
+                "id": g.current_user_id,
+                "email": g.current_user_email,
+                "role": g.current_user_role,
+                "verified": True,
+                "full_name": "Demo User",
+                "location": "Demo Location",
+                "created_at": None
+            }
+        }), 200
+
     try:
         conn = get_db_connection()
         if not conn:
